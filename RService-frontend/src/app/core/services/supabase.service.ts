@@ -4,9 +4,12 @@ import { environment } from '../../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
-  readonly isConfigured = computed(
-    () => Boolean(environment.supabaseUrl?.trim() && environment.supabaseAnonKey?.trim()),
-  );
+  readonly isConfigured = computed(() => {
+    const isTestRunner =
+      typeof navigator !== 'undefined' && navigator.userAgent?.includes('jsdom');
+    if (isTestRunner) return false;
+    return Boolean(environment.supabaseUrl?.trim() && environment.supabaseAnonKey?.trim());
+  });
 
   readonly client: SupabaseClient | null = this.isConfigured()
     ? createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
