@@ -16,14 +16,15 @@ BEGIN
     raw_app_meta_data, raw_user_meta_data, aud, role,
     confirmation_token, recovery_token, email_change_token_new, email_change,
     phone_change, phone_change_token, email_change_token_current, reauthentication_token,
+    email_change_confirm_status, is_sso_user, is_anonymous, is_super_admin,
     created_at, updated_at
   )
   VALUES
-    (v_admin_id, '00000000-0000-0000-0000-000000000000', 'admin@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"RService Coordinator"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
-    (v_driver_id, '00000000-0000-0000-0000-000000000000', 'juan.delacruz@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Juan Dela Cruz"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
-    (v_student1_id, '00000000-0000-0000-0000-000000000000', 'john.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"John Andrei King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
-    (v_student2_id, '00000000-0000-0000-0000-000000000000', 'marianne.sylvia@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Marianne Sylvia"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
-    (v_parent_id, '00000000-0000-0000-0000-000000000000', 'parent.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Elena King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now())
+    (v_admin_id, '00000000-0000-0000-0000-000000000000', 'admin@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"RService Coordinator"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', 0, false, false, false, now(), now()),
+    (v_driver_id, '00000000-0000-0000-0000-000000000000', 'juan.delacruz@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Juan Dela Cruz"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', 0, false, false, false, now(), now()),
+    (v_student1_id, '00000000-0000-0000-0000-000000000000', 'john.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"John Andrei King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', 0, false, false, false, now(), now()),
+    (v_student2_id, '00000000-0000-0000-0000-000000000000', 'marianne.sylvia@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Marianne Sylvia"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', 0, false, false, false, now(), now()),
+    (v_parent_id, '00000000-0000-0000-0000-000000000000', 'parent.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Elena King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', 0, false, false, false, now(), now())
   ON CONFLICT (id) DO UPDATE SET
     confirmation_token = COALESCE(auth.users.confirmation_token, ''),
     recovery_token = COALESCE(auth.users.recovery_token, ''),
@@ -32,7 +33,11 @@ BEGIN
     phone_change = COALESCE(auth.users.phone_change, ''),
     phone_change_token = COALESCE(auth.users.phone_change_token, ''),
     email_change_token_current = COALESCE(auth.users.email_change_token_current, ''),
-    reauthentication_token = COALESCE(auth.users.reauthentication_token, '');
+    reauthentication_token = COALESCE(auth.users.reauthentication_token, ''),
+    email_change_confirm_status = COALESCE(auth.users.email_change_confirm_status, 0),
+    is_sso_user = COALESCE(auth.users.is_sso_user, false),
+    is_anonymous = COALESCE(auth.users.is_anonymous, false),
+    is_super_admin = COALESCE(auth.users.is_super_admin, false);
 
   INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   VALUES
