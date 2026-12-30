@@ -79,8 +79,11 @@ export class LocationService implements OnDestroy {
       .select('user_id, lat, lng, accuracy, is_active, updated_at, profiles(full_name, role)');
     if (error || !data) return;
 
+    const currentUser = this.auth.currentUser();
     this.remoteLocations.set(
-      (data as Array<Record<string, unknown>>).map((row) => {
+      (data as Array<Record<string, unknown>>)
+        .filter((row) => !(currentUser?.role === 'student' && String(row['user_id']) === currentUser.id))
+        .map((row) => {
         const prof = row['profiles'] as { full_name?: string; role?: UserRole } | null;
         const fullName = prof?.full_name ?? 'RService User';
         return {
