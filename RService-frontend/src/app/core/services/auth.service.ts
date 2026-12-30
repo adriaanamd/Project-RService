@@ -72,6 +72,21 @@ export class AuthService {
   private readonly remoteAssignedStudents = signal<AssignedStudentItem[]>([]);
   private readonly remoteParentLinks = signal<ParentLinkView[]>([]);
 
+  async restoreSession(): Promise<void> {
+    if (!this.supabase.isConfigured() || !this.supabase.client) return;
+    const { data } = await this.supabase.client.auth.getSession();
+    if (data.session?.user) {
+      await this.refreshRemoteProfile(data.session.user.id, data.session.user.email ?? '');
+    }
+  }
+
+  async refreshCurrentProfile(): Promise<void> {
+    const user = this.currentUser();
+    if (user && this.supabase.isConfigured()) {
+      await this.refreshRemoteProfile(user.id, user.email);
+    }
+  }
+
   async signIn(email: string, password: string): Promise<UserProfile> {
     this.loading.set(true);
     try {
@@ -127,6 +142,11 @@ export class AuthService {
     await this.supabase.client.rpc('toggle_location_sharing', { p_enabled: false });
     await this.supabase.client.auth.signOut();
     this.remoteProfile.set(null);
+    this.remoteDriver.set(null);
+    this.remoteStudent.set(null);
+    this.remoteAssignedDriver.set(null);
+    this.remoteAssignedStudents.set([]);
+    this.remoteParentLinks.set([]);
     await this.router.navigateByUrl('/signin');
   }
 
@@ -319,9 +339,46 @@ export class AuthService {
       } else {
         this.remoteAssignedDriver.set(null);
       }
+
+      const { data: links } = await client
+        .from('parent_links')
+        .select('id, student_id, parent_id, status, profiles!parent_links_parent_id_fkey(full_name)')
+        .eq('student_id', userId);
+      this.remoteParentLinks.set(
+        (links ?? []).map((l: Record<string, unknown>) => ({
+          linkId: String(l['id']),
+          studentId: String(l['student_id']),
+          parentId: String(l['parent_id']),
+          studentName: prof.full_name,
+          parentName: String((l['profiles'] as { full_name?: string } | null)?.full_name ?? 'Parent'),
+          gradeSection: stu?.grade_section ?? '',
+          userCode: stu?.user_code ?? '',
+          status: l['status'] as ParentLinkView['status'],
+          isSharingLocation: stu?.is_sharing_location ?? false,
+          isAbsentToday: stu?.is_absent_today ?? false,
+          driverId: stu?.driver_id ?? null,
+        })),
+      );
     } else if (prof.role === 'parent') {
       const { data: children } = await client.rpc('get_my_children');
-      this.remoteParentLinks.set((children as ParentLinkView[]) ?? []);
+      const rows = (children as Array<Record<string, unknown>>) ?? [];
+      this.remoteParentLinks.set(
+        rows.map((r) => ({
+          linkId: String(r['link_id']),
+          studentId: String(r['student_id']),
+          parentId: userId,
+          studentName: String(r['full_name'] ?? 'Student'),
+          gradeSection: String(r['grade_section'] ?? ''),
+          userCode: String(r['user_code'] ?? ''),
+          status: r['status'] as ParentLinkView['status'],
+          isSharingLocation: Boolean(r['is_sharing_location']),
+          isAbsentToday: Boolean(r['is_absent_today']),
+          driverId: (r['driver_id'] as string | null) ?? null,
+          driverName: (r['driver_name'] as string | null) ?? null,
+          driverPlate: (r['driver_plate'] as string | null) ?? null,
+          driverBody: (r['driver_body'] as string | null) ?? null,
+        })),
+      );
     }
   }
 }
