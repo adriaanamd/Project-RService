@@ -36,7 +36,7 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await page.getByTestId('signin-password').fill('RService2026!');
     await page.getByTestId('signin-btn').click();
     await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(2300);
     await page.screenshot({ path: path.join(OUT_DIR, 's4-map.png') });
 
     await page.getByTestId('nav-messages').click();
@@ -72,7 +72,7 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
     await page.getByTestId('nav-transactions').click();
     await page.getByTestId('open-onboarding-btn').click();
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(2200);
     await page.screenshot({ path: path.join(OUT_DIR, 's8-onboarding.png') });
     await page.getByTestId('onboarding-close').click();
     await page.getByTestId('nav-settings').click();
@@ -84,7 +84,8 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await page.getByTestId('signin-password').fill('RService2026!');
     await page.getByTestId('signin-btn').click();
     await expect(page).toHaveURL(/\/admin$/, { timeout: 15_000 });
-    await page.waitForTimeout(600);
+    await expect(page.getByText('Juan Dela Cruz', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(2200);
     await page.screenshot({ path: path.join(OUT_DIR, 'admin-portal.png') });
   });
 });
