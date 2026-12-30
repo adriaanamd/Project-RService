@@ -1,0 +1,29 @@
+# RService — RSHS III School Transport Service Monitoring System
+
+Reconstruction of **RService** based on the **I3** (*Perception of RSHS III Students on School Transport Services*, July 2023) and **Capstone** (*RService: Regional Science High School III School Transport Service Monitoring System Application*, June 2023) research papers, rebuilt with **Angular**, **Capacitor**, and **Supabase**.
+
+## Repository Structure
+
+```text
+RService/
+├── RService-docs/       # PRD, Capstone paper, I3 paper, and delivery roadmap
+├── RService-backend/    # Supabase PostgreSQL migrations, RLS policies, RPCs, seed & Edge Functions
+└── RService-frontend/   # Angular (standalone + Signals) + Capacitor mobile & web admin client
+```
+
+## Key Features
+
+- **Exact Capstone UI/UX Reconstruction (Screens S1–S10):**
+  - **S1** Welcome 3-slide carousel with tinted bus-interior + map backdrop and yellow corner brackets
+  - **S2 / S3** Role-aware Create Account & Sign In (`Student`, `Driver`, `Parent`) with **Continue with Google (Coming Soon)** replacing Facebook login, plus Data Privacy Act of 2012 consent
+  - **S4** Real-time Location Tracker map (RSHS III Kalayaan Heights) with `JDC`-style initials pins, freshness/stale indicator, fullscreen toggle, and strict role-based visibility
+  - **S5 / S6** Service Group Chat & Direct Messages with the 5 exact quick-replies (including absence flagging) and offline queueing
+  - **S7 / S8** Transactions & Profile with live location-sharing toggle, Driver/Student/Parent info cards, History Logs, Leave/Join Service, and Driver On Boarding bottom sheet (`Pick Up` / `Drop`)
+  - **S9** Ride Feedback submission & service feedback stream
+  - **S10** Settings with Change Password, copyable `User Code` & `Service Code`, parent-link approval, and privacy controls
+- **Web Admin Portal (`/admin`):** Manage users, driver capacity (`max_students`), student assignments, live fleet map, and audit logs.
+- **Row Level Security (RLS):** Default-deny policies protecting minor location data at the PostgreSQL level.
+
+## Getting Started
+
+See `RService-backend/` for database migrations & Edge Functions, and `RService-frontend/` for running the Angular web/Capacitor app.
