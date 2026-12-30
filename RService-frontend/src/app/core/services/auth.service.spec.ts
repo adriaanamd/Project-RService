@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { provideRouter, Router } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import { DemoStoreService } from './demo-store.service';
 
 describe('AuthService', () => {
   let auth: AuthService;
   let store: DemoStoreService;
+  let router: Router;
 
   beforeEach(() => {
     localStorage.clear();
@@ -14,6 +15,8 @@ describe('AuthService', () => {
     store = TestBed.inject(DemoStoreService);
     store.resetDemoData();
     auth = TestBed.inject(AuthService);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   });
 
   it('signs in, leaves service keeping history, and signs out', async () => {
@@ -30,5 +33,6 @@ describe('AuthService', () => {
 
     await auth.signOut();
     expect(auth.isAuthenticated()).toBe(false);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/signin');
   });
 });
