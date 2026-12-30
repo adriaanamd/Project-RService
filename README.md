@@ -30,5 +30,5 @@ See `RService-backend/` for database migrations & Edge Functions, and `RService-
 
 ## Credits & Acknowledgements
 
-- **Original 2023 RService App:** Created by **Sir Loudel** ([@loudelmanaloto](https://github.com/loudelmanaloto)) for the 2023 Regional Science High School III Senior High School I3 & Capstone project — the original mobile application and UI/UX that this Angular + Supabase rebuild faithfully reconstructs.
+- **Original 2023 RService App:** Created by **Loudel M. Manaloto** ([@loudelmanaloto](https://github.com/loudelmanaloto)) — professor in CSP214 (Object-Oriented Programming), CSP131 (CS Practicum 1), and CSP331 (Parallel and Distributed Computing) — together with **Sir Vlad Lagusima**, for the 2023 Regional Science High School III Senior High School I3 & Capstone project. Their original mobile application and UI/UX serve as the foundation for this Angular + Supabase rebuild.
 - **2023 RSHS III Research Team:** Marc Lieancelot E. Rafanan, Gwyneth Trixie T. Concha, Tristan Jude M. Rabanes, Kiona Charlize D. Caiga, Mariah May E. Corcoran, Lauren Jane K. Remoto, Sheen Erin K. Remoto, Russel Bon V. Torio, Adriaan M. Dimate, Dasha A. Porneso, and Krizalei J. Esposo.
