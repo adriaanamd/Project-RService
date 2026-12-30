@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { UnreadTrackerService } from '../../../core/services/unread-tracker.service';
 
 @Component({
   selector: 'app-bottom-nav',
@@ -34,10 +35,15 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       <a
         routerLink="/app/messages"
         routerLinkActive="is-active"
-        class="rs-nav-item"
+        class="rs-nav-item rs-nav-item--msg"
         aria-label="Messages"
         data-testid="nav-messages"
       >
+        @if (unread.totalUnread() > 0) {
+          <span class="rs-unread-badge" data-testid="nav-unread-badge">
+            {{ unread.totalUnread() }}
+          </span>
+        }
         <svg viewBox="0 0 24 24" class="rs-nav-icon rs-nav-icon--outline" aria-hidden="true">
           <path
             d="M20 11.5a8 8 0 0 1-11.53 7.18L4 20l1.34-4.01A8 8 0 1 1 20 11.5Z"
@@ -132,6 +138,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
         z-index: 600;
       }
       .rs-nav-item {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -157,7 +164,25 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       .rs-nav-item.is-active .rs-nav-icon--filled {
         display: block;
       }
+      .rs-unread-badge {
+        position: absolute;
+        top: 5px;
+        right: 4px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #e85d75;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
     `,
   ],
 })
-export class BottomNavComponent {}
+export class BottomNavComponent {
+  readonly unread = inject(UnreadTrackerService);
+}
