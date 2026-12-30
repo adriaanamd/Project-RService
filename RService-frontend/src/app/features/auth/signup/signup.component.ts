@@ -1,11 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { PublicSignupRole } from '../../core/models/user.model';
-import { AuthService } from '../../core/services/auth.service';
-import { ToastService } from '../../core/services/toast.service';
-import { GoogleComingSoonBtnComponent } from '../../shared/components/google-coming-soon-btn/google-coming-soon-btn.component';
-import { PrivacyConsentModalComponent } from '../../shared/components/privacy-consent-modal/privacy-consent-modal.component';
+import { PublicSignupRole } from '../../../core/models/user.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
+import { GoogleComingSoonBtnComponent } from '../../../shared/components/google-coming-soon-btn/google-coming-soon-btn.component';
+import { PrivacyConsentModalComponent } from '../../../shared/components/privacy-consent-modal/privacy-consent-modal.component';
 
 @Component({
   selector: 'app-signup',
