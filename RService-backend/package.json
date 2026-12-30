@@ -1,0 +1,17 @@
+{
+  "name": "rservice-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "RService Supabase PostgreSQL backend, RLS policies, RPCs, and Edge Functions",
+  "scripts": {
+    "db:start": "npx supabase start",
+    "db:stop": "npx supabase stop",
+    "db:reset": "npx supabase db reset",
+    "db:lint": "npx supabase db lint",
+    "test:edge": "deno test --allow-env --allow-net supabase/functions",
+    "test:rls": "node tests/rls/verify-sql-contracts.mjs"
+  },
+  "devDependencies": {
+    "supabase": "^2.20.0"
+  }
+}
