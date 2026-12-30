@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject } from '@angular/core';
 import { ChatMessage, ConversationSummary } from '../models/chat.model';
 import { AuthService } from './auth.service';
 import { DemoStoreService } from './demo-store.service';
-import { OfflineQueueService } from './offline-queue.service';
+import { OfflineQueueService, QueuedChatMessage } from './offline-queue.service';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -40,7 +40,10 @@ export class ChatService {
     const base = this.demo.getMessages(conversationId);
     const queued: ChatMessage[] = this.offline
       .queue()
-      .filter((item) => item.kind === 'message' && item.conversationId === conversationId)
+      .filter(
+        (item): item is QueuedChatMessage =>
+          item.kind === 'message' && item.conversationId === conversationId,
+      )
       .map((item) => ({
         id: item.localId,
         conversationId: item.conversationId,
