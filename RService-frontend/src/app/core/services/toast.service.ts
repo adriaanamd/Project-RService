@@ -10,7 +10,7 @@ export interface ToastMessage {
 export class ToastService {
   readonly toasts = signal<ToastMessage[]>([]);
 
-  show(text: string, kind: ToastMessage['kind'] = 'info', durationMs = 3600): void {
+  show(text: string, kind: ToastMessage['kind'] = 'info', durationMs = 2000): void {
     const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random());
     this.toasts.update((list) => [...list, { id, text, kind }]);
     if (durationMs > 0) {
