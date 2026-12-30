@@ -1,0 +1,151 @@
+<div class="rs-settings-page">
+  <header class="rs-settings-header">
+    <h1>Settings</h1>
+  </header>
+
+  <section class="rs-profile-hero">
+    <div class="rs-hero-avatar">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8.5" r="3.2" fill="#ffffff" />
+        <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" fill="#ffffff" />
+      </svg>
+    </div>
+    <h2 data-testid="settings-fullname">{{ auth.currentUser()?.fullName }}</h2>
+    <p class="rs-role-tag" data-testid="settings-role">{{ auth.currentUser()?.role | titlecase }}</p>
+  </section>
+
+  <section class="rs-settings-menu">
+    <button
+      type="button"
+      class="rs-menu-row"
+      data-testid="change-password-row"
+      (click)="showPasswordModal.set(true)"
+    >
+      <span class="rs-row-left">
+        <span class="rs-row-icon">🔑</span>
+        <span>Change Password</span>
+      </span>
+      <span class="rs-chevron">›</span>
+    </button>
+
+    <button
+      type="button"
+      class="rs-menu-row"
+      data-testid="user-code-row"
+      (click)="copyCode('User Code', userCodeDisplay())"
+    >
+      <span class="rs-row-left">
+        <span class="rs-row-icon">🪪</span>
+        <span class="rs-truncate">User Code: {{ userCodeDisplay() }}</span>
+      </span>
+      <span class="rs-copy-hint">Copy</span>
+    </button>
+
+    @if (serviceCodeDisplay()) {
+      <button
+        type="button"
+        class="rs-menu-row"
+        data-testid="service-code-row"
+        (click)="copyCode('Service Code', serviceCodeDisplay())"
+      >
+        <span class="rs-row-left">
+          <span class="rs-row-icon">🚌</span>
+          <span class="rs-truncate">Service Code: {{ serviceCodeDisplay() }}</span>
+        </span>
+        <span class="rs-copy-hint">Copy</span>
+      </button>
+    }
+
+    <!-- Requirement A6: Student approval for Parent link requests -->
+    @if (auth.currentUser()?.role === 'student' && auth.parentLinks().length > 0) {
+      <div class="rs-parent-approvals" data-testid="parent-approval-list">
+        <h3>Parent Link Requests</h3>
+        @for (link of auth.parentLinks(); track link.linkId) {
+          <div class="rs-approval-item">
+            <div>
+              <strong>{{ link.parentName }}</strong>
+              <small>Status: {{ link.status }}</small>
+            </div>
+            @if (link.status === 'pending') {
+              <div class="rs-approval-btns">
+                <button
+                  type="button"
+                  class="rs-approve-btn"
+                  [attr.data-testid]="'approve-parent-' + link.linkId"
+                  (click)="respondLink(link.linkId, 'approved')"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  class="rs-reject-btn"
+                  (click)="respondLink(link.linkId, 'rejected')"
+                >
+                  Decline
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <button
+      type="button"
+      class="rs-menu-row rs-logout-row"
+      data-testid="logout-btn"
+      (click)="logout()"
+    >
+      <span class="rs-row-left">
+        <span class="rs-row-icon">↪</span>
+        <span>LOGOUT</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      class="rs-delete-acct-btn"
+      data-testid="delete-account-btn"
+      (click)="showDeleteConfirm.set(true)"
+    >
+      Delete Account &amp; Data
+    </button>
+  </section>
+
+  @if (showPasswordModal()) {
+    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="rs-modal-card">
+        <h3>Change Password</h3>
+        <input
+          type="password"
+          placeholder="New Password"
+          [ngModel]="newPassword()"
+          (ngModelChange)="newPassword.set($event)"
+        />
+        <input
+          type="password"
+          placeholder="Confirm New Password"
+          [ngModel]="confirmPassword()"
+          (ngModelChange)="confirmPassword.set($event)"
+        />
+        <div class="rs-modal-btns">
+          <button type="button" class="rs-cancel-btn" (click)="showPasswordModal.set(false)">Cancel</button>
+          <button type="button" class="rs-btn-gradient" (click)="submitPasswordChange()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (showDeleteConfirm()) {
+    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="rs-modal-card">
+        <h3>Delete Account?</h3>
+        <p>This permanently deletes your RService profile, links, and active location under the Data Privacy Act of 2012.</p>
+        <div class="rs-modal-btns">
+          <button type="button" class="rs-cancel-btn" (click)="showDeleteConfirm.set(false)">Cancel</button>
+          <button type="button" class="rs-confirm-del-btn" (click)="confirmDeleteAccount()">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
