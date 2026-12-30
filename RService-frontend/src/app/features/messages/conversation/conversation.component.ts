@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RSERVICE_QUICK_REPLIES } from '../../../core/constants/quick-replies';
@@ -7,6 +7,7 @@ import { QuickReplyOption } from '../../../core/models/chat.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { ChatService } from '../../../core/services/chat.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { UnreadTrackerService } from '../../../core/services/unread-tracker.service';
 
 @Component({
   selector: 'app-conversation',
@@ -21,6 +22,7 @@ export class ConversationComponent {
   readonly auth = inject(AuthService);
   readonly chat = inject(ChatService);
   private readonly toast = inject(ToastService);
+  private readonly unread = inject(UnreadTrackerService);
 
   readonly quickReplies = RSERVICE_QUICK_REPLIES;
   readonly showQuickPopup = signal(false);
@@ -37,6 +39,14 @@ export class ConversationComponent {
   });
 
   readonly messages = computed(() => this.chat.getMessages(this.conversationId()));
+
+  constructor() {
+    effect(() => {
+      const id = this.conversationId();
+      this.messages();
+      if (id) this.unread.markRead(id);
+    });
+  }
 
   goBack(): void {
     void this.router.navigateByUrl('/app/messages');
