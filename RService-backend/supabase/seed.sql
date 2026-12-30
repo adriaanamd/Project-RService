@@ -9,7 +9,7 @@ DECLARE
   v_parent_id uuid := '00000000-0000-0000-0000-000000000005';
   v_group_conv_id uuid;
   v_direct_conv_id uuid;
-  v_pw text := crypt('RService2026!', gen_salt('bf'));
+  v_pw text := extensions.crypt('RService2026!', extensions.gen_salt('bf'));
 BEGIN
   INSERT INTO auth.users (id, instance_id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role, created_at, updated_at)
   VALUES
