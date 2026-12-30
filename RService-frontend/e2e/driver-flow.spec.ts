@@ -31,6 +31,6 @@ test.describe('Driver End-to-End Flow (Live Supabase)', () => {
     await page.getByTestId('signin-btn').click();
     await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
     await page.getByTestId('map-sharing-pill').click();
-    await page.waitForTimeout(800);
+    await expect(page.getByTestId('map-marker-list')).toContainText('JDC', { timeout: 10_000 });
   });
 });
