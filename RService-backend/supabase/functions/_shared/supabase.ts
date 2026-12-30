@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.49.1';
 
 export function createServiceClient(): SupabaseClient {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
