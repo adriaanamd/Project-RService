@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { RSERVICE_QUICK_REPLIES } from '../../../core/constants/quick-replies';
@@ -44,7 +44,7 @@ export class ConversationComponent {
     effect(() => {
       const id = this.conversationId();
       this.messages();
-      if (id) this.unread.markRead(id);
+      if (id) untracked(() => this.unread.markRead(id));
     });
   }
 
