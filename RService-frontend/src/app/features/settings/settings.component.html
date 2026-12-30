@@ -22,7 +22,10 @@
       (click)="showPasswordModal.set(true)"
     >
       <span class="rs-row-left">
-        <span class="rs-row-icon">🔑</span>
+        <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="8.5" cy="14.5" r="4" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path d="M11.6 11.8 19 4.5m0 0v3.5m0-3.5h-3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <span>Change Password</span>
       </span>
       <span class="rs-chevron">›</span>
@@ -35,7 +38,11 @@
       (click)="copyCode('User Code', userCodeDisplay())"
     >
       <span class="rs-row-left">
-        <span class="rs-row-icon">🪪</span>
+        <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <circle cx="8.5" cy="11.5" r="1.8" fill="currentColor" />
+          <path d="M13 10h5M13 14h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
         <span class="rs-truncate">User Code: {{ userCodeDisplay() }}</span>
       </span>
       <span class="rs-copy-hint">Copy</span>
@@ -49,7 +56,11 @@
         (click)="copyCode('Service Code', serviceCodeDisplay())"
       >
         <span class="rs-row-left">
-          <span class="rs-row-icon">🚌</span>
+          <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="8.5" cy="11.5" r="1.8" fill="currentColor" />
+            <path d="M13 10h5M13 14h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
           <span class="rs-truncate">Service Code: {{ serviceCodeDisplay() }}</span>
         </span>
         <span class="rs-copy-hint">Copy</span>
@@ -97,7 +108,9 @@
       (click)="logout()"
     >
       <span class="rs-row-left">
-        <span class="rs-row-icon">↪</span>
+        <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 17l5-5-5-5M15 12H3M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <span>LOGOUT</span>
       </span>
     </button>

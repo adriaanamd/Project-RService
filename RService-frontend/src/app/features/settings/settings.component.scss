@@ -84,11 +84,11 @@
   min-width: 0;
 }
 
-.rs-row-icon {
-  font-size: 15px;
-  width: 22px;
-  text-align: center;
+.rs-row-svg {
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .rs-truncate {
