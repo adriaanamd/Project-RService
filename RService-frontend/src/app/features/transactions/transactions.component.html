@@ -46,7 +46,10 @@
               <span>Plate No.: {{ drv.plateNumber || 'Not set' }}</span>
               <span>Body No.: {{ drv.bodyNumber || 'Not set' }}</span>
               <span>Service Code: {{ drv.serviceCode }}</span>
-              <span>Passengers: {{ auth.assignedStudents().length }} / {{ drv.maxStudents }}</span>
+              <app-service-capacity-badge
+                [occupied]="auth.assignedStudents().length"
+                [capacity]="drv.maxStudents"
+              />
             </div>
             <button
               type="button"
@@ -108,14 +111,26 @@
 
       @if (isStudent()) {
         @if (auth.assignedDriver()) {
-          <button
-            type="button"
-            class="rs-leave-btn"
-            data-testid="leave-service-btn"
-            (click)="leaveService()"
-          >
-            LEAVE SERVICE
-          </button>
+          <div class="rs-student-btns">
+            @if (!auth.studentDetails()?.isAbsentToday) {
+              <button
+                type="button"
+                class="rs-secondary-action"
+                data-testid="mark-absent-btn"
+                (click)="reportAbsentToday()"
+              >
+                NOT RIDING
+              </button>
+            }
+            <button
+              type="button"
+              class="rs-leave-btn"
+              data-testid="leave-service-btn"
+              (click)="showLeaveConfirm.set(true)"
+            >
+              LEAVE SERVICE
+            </button>
+          </div>
         } @else {
           <div class="rs-inline-join">
             <input
@@ -155,6 +170,16 @@
     [open]="showOnboarding()"
     [students]="auth.assignedStudents()"
     (closed)="showOnboarding.set(false)"
+  />
+
+  <app-confirm-modal
+    [open]="showLeaveConfirm()"
+    title="Leave School Service?"
+    message="You will be removed from this driver's live map and chat, while your ride history stays intact."
+    confirmLabel="Leave Service"
+    [danger]="true"
+    (confirmed)="leaveService()"
+    (cancelled)="showLeaveConfirm.set(false)"
   />
 
   @if (showVehicleModal()) {

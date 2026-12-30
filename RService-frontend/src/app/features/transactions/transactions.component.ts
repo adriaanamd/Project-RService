@@ -6,12 +6,22 @@ import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { RideService } from '../../core/services/ride.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
+import { ServiceCapacityBadgeComponent } from '../../shared/components/service-capacity-badge/service-capacity-badge.component';
 import { OnboardingSheetComponent } from './onboarding-sheet/onboarding-sheet.component';
 
 @Component({
   selector: 'app-transactions',
   standalone: true,
-  imports: [DatePipe, TitleCasePipe, FormsModule, RouterLink, OnboardingSheetComponent],
+  imports: [
+    DatePipe,
+    TitleCasePipe,
+    FormsModule,
+    RouterLink,
+    OnboardingSheetComponent,
+    ConfirmModalComponent,
+    ServiceCapacityBadgeComponent,
+  ],
   templateUrl: './transactions.component.html',
   styleUrl: './transactions.component.scss',
 })
@@ -22,6 +32,7 @@ export class TransactionsComponent {
   private readonly toast = inject(ToastService);
 
   readonly showOnboarding = signal(false);
+  readonly showLeaveConfirm = signal(false);
   readonly joinCode = signal('');
   readonly linkStudentCode = signal('');
   readonly showVehicleModal = signal(false);
@@ -60,8 +71,15 @@ export class TransactionsComponent {
   }
 
   async leaveService(): Promise<void> {
+    this.showLeaveConfirm.set(false);
     await this.auth.leaveService();
     this.toast.show('Left service. Ride history is preserved.', 'info');
+  }
+
+  async reportAbsentToday(): Promise<void> {
+    const user = this.auth.currentUser();
+    if (!user) return;
+    await this.rideService.markEvent(user.id, 'absent', 'Reported not riding today');
   }
 
   async linkChild(): Promise<void> {
