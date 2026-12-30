@@ -1,0 +1,85 @@
+<div class="rs-map-page" [class.rs-map-page--fullscreen]="isFullscreen()">
+  <header class="rs-map-header">
+    <span class="rs-welcome-title">Welcome</span>
+    <a routerLink="/app/transactions" class="rs-header-avatar" aria-label="View Transactions and Profile">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="8.5" r="3.2" fill="#ffffff" />
+        <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" fill="#ffffff" />
+      </svg>
+    </a>
+  </header>
+
+  <div class="rs-map-stage">
+    <div #mapContainer class="rs-map-canvas" data-testid="map-canvas"></div>
+
+    <!-- Role & Sharing status pill (L2 visibility indicator) -->
+    @if (auth.currentUser()?.role === 'student' || auth.currentUser()?.role === 'driver') {
+      <button
+        type="button"
+        class="rs-sharing-pill"
+        [class.is-on]="locationService.isSharing()"
+        data-testid="map-sharing-pill"
+        (click)="toggleSharing()"
+      >
+        <span class="rs-dot"></span>
+        <span>{{ locationService.isSharing() ? 'Sharing Live' : 'Sharing Off' }}</span>
+      </button>
+    }
+
+    <!-- Square white fullscreen button from Capstone Figure 9 -->
+    <button
+      type="button"
+      class="rs-fullscreen-btn"
+      aria-label="Toggle fullscreen map"
+      data-testid="map-fullscreen-btn"
+      (click)="toggleFullscreen()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+
+    <!-- Fallback marker chips overlay for quick tap & screenreader accessibility -->
+    <div class="rs-marker-strip" data-testid="map-marker-list">
+      @for (loc of locationsWithFreshness(); track loc.userId) {
+        <button
+          type="button"
+          class="rs-marker-chip"
+          [class.is-stale]="loc.freshness.isStale"
+          (click)="selectedMarker.set(loc)"
+        >
+          <span class="rs-chip-initials">{{ loc.initials }}</span>
+          <span class="rs-chip-name">{{ loc.fullName }}</span>
+          <span class="rs-chip-age">{{ loc.freshness.label }}</span>
+        </button>
+      } @empty {
+        <div class="rs-empty-markers">
+          @if (auth.currentUser()?.role === 'parent') {
+            No approved linked child sharing location yet.
+          } @else {
+            No active service markers visible right now.
+          }
+        </div>
+      }
+    </div>
+
+    @if (selectedMarker(); as active) {
+      <div class="rs-marker-detail" data-testid="selected-marker-card">
+        <div>
+          <strong>{{ active.fullName }}</strong>
+          <span class="rs-detail-role">{{ active.role }}</span>
+          @if (active.subtitle) {
+            <p class="rs-detail-sub">{{ active.subtitle }}</p>
+          }
+        </div>
+        <button type="button" class="rs-close-detail" (click)="selectedMarker.set(null)">✕</button>
+      </div>
+    }
+  </div>
+</div>
