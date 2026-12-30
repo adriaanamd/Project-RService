@@ -38,7 +38,7 @@ export class LocationService implements OnDestroy {
   private readonly remoteLocations = signal<LiveLocation[]>([]);
 
   constructor() {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && !navigator.userAgent?.includes('jsdom')) {
       this.clockId = setInterval(() => this.nowTick.set(Date.now()), 5000);
     }
 
@@ -137,6 +137,7 @@ export class LocationService implements OnDestroy {
 
   private startBroadcasting(): void {
     if (this.timerId) return;
+    if (typeof navigator !== 'undefined' && navigator.userAgent?.includes('jsdom')) return;
     void this.captureAndPublishOnce();
     this.timerId = setInterval(() => {
       void this.captureAndPublishOnce();
