@@ -1,0 +1,183 @@
+<div class="rs-tx-page" [class.is-driver-theme]="isDriver()">
+  <section class="rs-tx-hero">
+    <header class="rs-tx-topbar">
+      <label class="rs-switch" title="Toggle live location sharing">
+        <input
+          type="checkbox"
+          data-testid="tx-location-toggle"
+          [checked]="locationService.isSharing()"
+          (change)="onToggleSharing($any($event.target).checked)"
+        />
+        <span class="rs-switch-slider"></span>
+      </label>
+
+      <h1>Transactions</h1>
+
+      <a routerLink="/app/feedback" class="rs-feedback-pill" data-testid="goto-feedback-btn">
+        Feedback
+      </a>
+    </header>
+
+    <p class="rs-info-label">{{ infoTitle() }}</p>
+
+    <div class="rs-glass-card-stage">
+      <div class="rs-green-orb" aria-hidden="true"></div>
+      <div class="rs-glass-card" data-testid="tx-info-card">
+        <h2>{{ cardHeading() }}</h2>
+
+        @if (isStudent()) {
+          @if (auth.assignedDriver(); as drv) {
+            <div class="rs-card-details">
+              <span>Plate No.: {{ drv.plateNumber || 'Not set' }}</span>
+              <span>Body No.: {{ drv.bodyNumber || 'Not set' }}</span>
+              <span>Service Code: {{ drv.serviceCode }}</span>
+              @if (auth.studentDetails(); as stu) {
+                <span>Your Grade: {{ stu.gradeSection || 'Student' }}</span>
+              }
+            </div>
+          } @else {
+            <p class="rs-card-empty">Enter a Service Code below to join a school service.</p>
+          }
+        }
+
+        @if (isDriver()) {
+          @if (auth.driverDetails(); as drv) {
+            <div class="rs-card-details">
+              <span>Plate No.: {{ drv.plateNumber || 'Not set' }}</span>
+              <span>Body No.: {{ drv.bodyNumber || 'Not set' }}</span>
+              <span>Service Code: {{ drv.serviceCode }}</span>
+              <span>Passengers: {{ auth.assignedStudents().length }} / {{ drv.maxStudents }}</span>
+            </div>
+            <button
+              type="button"
+              class="rs-onboarding-trigger"
+              data-testid="open-onboarding-btn"
+              (click)="showOnboarding.set(true)"
+            >
+              Open On Boarding ({{ auth.assignedStudents().length }})
+            </button>
+          }
+        }
+
+        @if (isParent()) {
+          <div class="rs-parent-list">
+            @for (child of auth.parentLinks(); track child.linkId) {
+              <div class="rs-child-chip">
+                <div>
+                  <strong>{{ child.studentName }}</strong>
+                  <small>{{ child.gradeSection }} · {{ child.driverName || 'No service' }}</small>
+                </div>
+                <span class="rs-status-pill" [class.is-approved]="child.status === 'approved'">
+                  {{ child.status | titlecase }}
+                </span>
+              </div>
+            } @empty {
+              <p class="rs-card-empty">No linked children yet. Enter your child's User Code below.</p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="rs-tx-lower">
+    <h2 class="rs-lower-heading">History Logs</h2>
+
+    <div class="rs-logs-list" data-testid="history-logs-list">
+      @for (evt of rideService.historyLogs(); track evt.id) {
+        <div class="rs-log-row">
+          <span class="rs-log-badge" [class]="'rs-log-badge--' + evt.type">
+            {{ evt.type === 'pickup' ? 'Pick Up' : evt.type === 'drop' ? 'Drop' : 'Absent' }}
+          </span>
+          <div class="rs-log-text">
+            <strong>{{ evt.studentName || 'Ride Event' }}</strong>
+            <small>
+              {{ evt.createdAt | date: 'MMM d, h:mm a' }}
+              @if (evt.note) { · {{ evt.note }} }
+              @if (evt.queuedOffline) { · Queued offline }
+            </small>
+          </div>
+        </div>
+      } @empty {
+        <p class="rs-no-logs">No pick-up or drop-off events recorded yet.</p>
+      }
+    </div>
+
+    <div class="rs-service-actions">
+      <span class="rs-actions-title">Service Actions</span>
+
+      @if (isStudent()) {
+        @if (auth.assignedDriver()) {
+          <button
+            type="button"
+            class="rs-leave-btn"
+            data-testid="leave-service-btn"
+            (click)="leaveService()"
+          >
+            LEAVE SERVICE
+          </button>
+        } @else {
+          <div class="rs-inline-join">
+            <input
+              type="text"
+              placeholder="Service Code"
+              data-testid="join-service-input"
+              [ngModel]="joinCode()"
+              (ngModelChange)="joinCode.set($event)"
+            />
+            <button type="button" data-testid="join-service-btn" (click)="joinService()">JOIN</button>
+          </div>
+        }
+      }
+
+      @if (isDriver()) {
+        <button type="button" class="rs-secondary-action" (click)="openVehicleEditor()">
+          EDIT VEHICLE
+        </button>
+      }
+
+      @if (isParent()) {
+        <div class="rs-inline-join">
+          <input
+            type="text"
+            placeholder="Child User Code"
+            data-testid="link-child-input"
+            [ngModel]="linkStudentCode()"
+            (ngModelChange)="linkStudentCode.set($event)"
+          />
+          <button type="button" data-testid="link-child-btn" (click)="linkChild()">LINK</button>
+        </div>
+      }
+    </div>
+  </section>
+
+  <app-onboarding-sheet
+    [open]="showOnboarding()"
+    [students]="auth.assignedStudents()"
+    (closed)="showOnboarding.set(false)"
+  />
+
+  @if (showVehicleModal()) {
+    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="rs-modal-card">
+        <h3>Vehicle Information</h3>
+        <input
+          type="text"
+          placeholder="Plate Number (e.g. NAA 4821)"
+          [ngModel]="plateInput()"
+          (ngModelChange)="plateInput.set($event)"
+        />
+        <input
+          type="text"
+          placeholder="Body Number (e.g. RS-03)"
+          [ngModel]="bodyInput()"
+          (ngModelChange)="bodyInput.set($event)"
+        />
+        <div class="rs-modal-btns">
+          <button type="button" class="rs-cancel-btn" (click)="showVehicleModal.set(false)">Cancel</button>
+          <button type="button" class="rs-btn-gradient" (click)="saveVehicle()">Save</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
