@@ -27,3 +27,8 @@ RService/
 ## Getting Started
 
 See `RService-backend/` for database migrations & Edge Functions, and `RService-frontend/` for running the Angular web/Capacitor app.
+
+## Credits & Acknowledgements
+
+- **Original 2023 RService App:** Created by **Sir Loudel** ([@loudelmanaloto](https://github.com/loudelmanaloto)) for the 2023 Regional Science High School III Senior High School I3 & Capstone project — the original mobile application and UI/UX that this Angular + Supabase rebuild faithfully reconstructs.
+- **2023 RSHS III Research Team:** Marc Lieancelot E. Rafanan, Gwyneth Trixie T. Concha, Tristan Jude M. Rabanes, Kiona Charlize D. Caiga, Mariah May E. Corcoran, Lauren Jane K. Remoto, Sheen Erin K. Remoto, Russel Bon V. Torio, Adriaan M. Dimate, Dasha A. Porneso, and Krizalei J. Esposo.
