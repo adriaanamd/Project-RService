@@ -1,0 +1,100 @@
+<div class="rs-mobile-viewport">
+  <div class="rs-phone-shell rs-conv-shell">
+    <header class="rs-conv-header">
+      <button
+        type="button"
+        class="rs-back-btn"
+        aria-label="Back to messages"
+        data-testid="conv-back-btn"
+        (click)="goBack()"
+      >
+        ◀
+      </button>
+      <h1 data-testid="conv-title">{{ conversationTitle() }}</h1>
+    </header>
+
+    <div class="rs-conv-stream" data-testid="conv-messages">
+      @for (msg of messages(); track msg.id) {
+        <article
+          class="rs-msg-card"
+          [class.is-own]="msg.senderId === auth.currentUser()?.id"
+          data-testid="chat-message-card"
+        >
+          <div class="rs-msg-sender">{{ msg.senderName }}</div>
+          <div class="rs-msg-body">{{ msg.body }}</div>
+          <div class="rs-msg-meta">
+            @if (msg.queuedOffline) {
+              <span class="rs-queued-tag">Queued offline · </span>
+            }
+            <span>{{ msg.createdAt | date: 'M/d/yy, h:mm a' }}</span>
+          </div>
+        </article>
+      } @empty {
+        <div class="rs-empty-chat">No messages yet. Say hello or tap ··· for quick replies.</div>
+      }
+    </div>
+
+    @if (showQuickPopup()) {
+      <div class="rs-quick-popup" role="menu" data-testid="quick-reply-popup">
+        @for (opt of quickReplies; track opt.id) {
+          <button
+            type="button"
+            class="rs-quick-option"
+            [attr.data-testid]="'quick-reply-' + opt.id"
+            (click)="chooseQuickReply(opt)"
+          >
+            {{ opt.template }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (spotPromptOpen()) {
+      <div class="rs-spot-bar">
+        <input
+          type="text"
+          placeholder="Enter pickup location (e.g. Harbor Point)"
+          data-testid="pickup-spot-input"
+          [ngModel]="pickupSpot()"
+          (ngModelChange)="pickupSpot.set($event)"
+        />
+        <button type="button" data-testid="pickup-spot-send" (click)="sendPickupSpot()">Send</button>
+        <button type="button" class="rs-spot-cancel" (click)="spotPromptOpen.set(false)">✕</button>
+      </div>
+    }
+
+    <!-- Floating teal quick-reply trigger matching Capstone Figure 11 -->
+    <button
+      type="button"
+      class="rs-quick-fab"
+      aria-label="Open quick replies"
+      data-testid="quick-reply-toggle"
+      (click)="showQuickPopup.set(!showQuickPopup())"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M20 11.5a8 8 0 0 1-11.53 7.18L4 20l1.34-4.01A8 8 0 1 1 20 11.5Z"
+          fill="#ffffff"
+          opacity="0.92"
+        />
+        <circle cx="9" cy="11.5" r="1.15" fill="#18707c" />
+        <circle cx="12" cy="11.5" r="1.15" fill="#18707c" />
+        <circle cx="15" cy="11.5" r="1.15" fill="#18707c" />
+      </svg>
+    </button>
+
+    <form class="rs-composer-bar" (ngSubmit)="sendText()">
+      <input
+        type="text"
+        name="draft"
+        placeholder="Type a message..."
+        data-testid="conv-input"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+      />
+      <button type="submit" class="rs-send-btn" aria-label="Send message" data-testid="conv-send-btn">
+        ➤
+      </button>
+    </form>
+  </div>
+</div>
