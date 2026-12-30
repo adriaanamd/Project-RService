@@ -11,7 +11,7 @@ test.describe('Admin Coordinator Portal (Live Supabase)', () => {
 
     await expect(page).toHaveURL(/\/admin$/, { timeout: 15_000 });
     await expect(page.getByTestId('admin-kpi-grid')).toBeVisible();
-    await expect(page.getByText('Juan Dela Cruz')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Juan Dela Cruz', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 
     await page.getByTestId('admin-tab-fleet').click();
     await expect(page.getByText('2023-LPt6u-d')).toBeVisible();
