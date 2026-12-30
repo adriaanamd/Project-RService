@@ -2,8 +2,11 @@ import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angula
 import { Geolocation } from '@capacitor/geolocation';
 import { environment } from '../../../environments/environment';
 import { LiveLocation } from '../models/location.model';
+import { UserRole } from '../models/user.model';
+import { getInitials } from '../utils/initials.util';
 import { AuthService } from './auth.service';
 import { DemoStoreService } from './demo-store.service';
+import { RealtimeSyncService } from './realtime-sync.service';
 import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
@@ -12,6 +15,7 @@ export class LocationService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly demo = inject(DemoStoreService);
   private readonly supabase = inject(SupabaseService);
+  private readonly realtime = inject(RealtimeSyncService);
   private readonly toast = inject(ToastService);
 
   private timerId: ReturnType<typeof setInterval> | null = null;
@@ -43,8 +47,14 @@ export class LocationService implements OnDestroy {
     }
 
     effect(() => {
-      const sharing = this.isSharing();
       const user = this.auth.currentUser();
+      if (user && this.supabase.isConfigured()) {
+        void this.refreshRemoteLocations();
+        this.realtime.subscribe(() => {
+          void this.refreshRemoteLocations();
+        });
+      }
+      const sharing = this.isSharing();
       if (sharing && user && (user.role === 'driver' || user.role === 'student')) {
         this.startBroadcasting();
       } else {
@@ -59,6 +69,33 @@ export class LocationService implements OnDestroy {
       clearInterval(this.clockId);
       this.clockId = null;
     }
+  }
+
+  async refreshRemoteLocations(): Promise<void> {
+    const client = this.supabase.client;
+    if (!client) return;
+    const { data, error } = await client
+      .from('locations')
+      .select('user_id, lat, lng, accuracy, is_active, updated_at, profiles(full_name, role)');
+    if (error || !data) return;
+
+    this.remoteLocations.set(
+      (data as Array<Record<string, unknown>>).map((row) => {
+        const prof = row['profiles'] as { full_name?: string; role?: UserRole } | null;
+        const fullName = prof?.full_name ?? 'RService User';
+        return {
+          userId: String(row['user_id']),
+          fullName,
+          initials: getInitials(fullName),
+          role: prof?.role ?? 'student',
+          lat: Number(row['lat']),
+          lng: Number(row['lng']),
+          accuracy: row['accuracy'] != null ? Number(row['accuracy']) : null,
+          updatedAt: String(row['updated_at']),
+          isActive: Boolean(row['is_active']),
+        };
+      }),
+    );
   }
 
   async toggleSharing(enabled: boolean): Promise<void> {
@@ -84,9 +121,15 @@ export class LocationService implements OnDestroy {
       this.toast.show('Could not update location sharing state', 'error');
       return;
     }
+    await this.auth.refreshCurrentProfile();
     if (enabled) {
       await this.captureAndPublishOnce();
     }
+    await this.refreshRemoteLocations();
+    this.toast.show(
+      enabled ? 'Live location sharing enabled' : 'Live location sharing turned off',
+      'info',
+    );
   }
 
   async simulateStepForDemo(): Promise<void> {
@@ -133,6 +176,7 @@ export class LocationService implements OnDestroy {
       is_active: true,
       updated_at: new Date().toISOString(),
     });
+    await this.refreshRemoteLocations();
   }
 
   private startBroadcasting(): void {
@@ -148,10 +192,6 @@ export class LocationService implements OnDestroy {
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = null;
-    }
-    if (this.clockId && !this.auth.currentUser()) {
-      clearInterval(this.clockId);
-      this.clockId = null;
     }
   }
 }
