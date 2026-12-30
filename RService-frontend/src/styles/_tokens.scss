@@ -1,0 +1,49 @@
+// RService Capstone Design Tokens (June 2023 UI Reconstruction)
+:root {
+  // Brand & Primary Gradients
+  --rs-cyan-start: #24a6b4;
+  --rs-cyan-end: #7bd3df;
+  --rs-primary-gradient: linear-gradient(90deg, #24a6b4 0%, #7bd3df 100%);
+
+  // Core Surfaces (Capstone Figures 4-11)
+  --rs-deep-blue: #205873;
+  --rs-chat-teal: #18707c;
+  --rs-map-header: #2d434c;
+  --rs-dark-surface: #3a3b3d;
+  --rs-composer-dark: #22252a;
+  --rs-chat-canvas: #9da3a8;
+  --rs-chat-bubble: #7f868c;
+  --rs-feedback-item: #6e8386;
+
+  // Accents
+  --rs-accent-green: #64c78e;
+  --rs-pickup-bg: #e6f7ee;
+  --rs-pickup-text: #2e9b63;
+  --rs-accent-yellow: #ffc30b;
+  --rs-nav-bar-bg: #e4f8ff;
+  --rs-signin-pink: #e85d75;
+  --rs-danger-red: #e05252;
+  --rs-drop-bg: #fdecec;
+  --rs-drop-text: #d9534f;
+  --rs-google-pill-bg: #eef4fb;
+
+  // Neutrals
+  --rs-white: #ffffff;
+  --rs-off-white: #f7f9fa;
+  --rs-border: #d9dee2;
+  --rs-text-primary: #1a2129;
+  --rs-text-muted: #78828c;
+  --rs-text-on-dark: #f4f8fa;
+
+  // Typography (Gilroy geometric look via Plus Jakarta Sans + Roboto lists)
+  --rs-font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --rs-font-body: 'Roboto', 'Plus Jakarta Sans', -apple-system, sans-serif;
+
+  // Radii & Elevation
+  --rs-radius-sm: 6px;
+  --rs-radius-md: 12px;
+  --rs-radius-lg: 18px;
+  --rs-radius-pill: 9999px;
+  --rs-shadow-nav: 0 8px 24px rgba(15, 38, 52, 0.16);
+  --rs-shadow-card: 0 6px 20px rgba(15, 38, 52, 0.12);
+}
