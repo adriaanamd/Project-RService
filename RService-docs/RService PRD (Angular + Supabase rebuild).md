@@ -63,7 +63,7 @@ Angular web code alone cannot be relied on to send location while the phone is l
 
 | Concern | Choice |
 | --- | --- |
-| Sign-in | Supabase Auth (email and password, Facebook OAuth). Replaces the custom JWT and password hashing |
+| Sign-in | Supabase Auth (email and password; Google login UI shown as "Coming Soon" instead of Facebook) |
 | Data | Supabase PostgreSQL with Row Level Security (RLS) on every table |
 | Server logic | PostgreSQL functions (RPC) for transactions; Edge Functions for admin user management and push |
 | Live updates | Supabase Realtime private channels for location, chat and ride events |
@@ -98,7 +98,7 @@ The bottom navigation is a floating rounded bar with four icons: Map, Messages, 
 | ID | Screen | Must reproduce |
 | --- | --- | --- |
 | S1 | Welcome carousel (3 slides) | Bus interior photo over a faded map with blue tint. Two text slides, then truck-R logo, “RSERVICE”, “Our Service for your Service” and an outlined yellow “GETTING STARTED” button |
-| S2 | Create Account | “Create Account,” heading, “Sign up to get started!”, role dropdown, rounded fields, gradient Register, “Connect with Facebook”, “I’m already a member, Sign In” |
+| S2 | Create Account | “Create Account,” heading, “Sign up to get started!”, role dropdown, rounded fields, gradient Register, “Continue with Google (Coming Soon)”, “I’m already a member, Sign In” |
 | S3 | Sign In | **No screenshot.** Proposed: same layout as S2 with email and password |
 | S4 | Map | “Welcome” header with avatar, full map, initials pin (for example JDC), fullscreen button |
 | S5 | Messages | “Service Chat” group entry in yellow, direct “Messages” list in teal, round yellow action button |
@@ -135,7 +135,7 @@ P0 is required for release. P1 should be in version 1 if time allows.
 | A5 | A new student gets a short, random User Code with a copy button. The parent enters it as “Student ID” | P0 |
 | A6 | **Proposed:** the student (or admin) approves a parent link before the parent sees anything | P0 |
 | A7 | A student can leave a service; history is kept | P0 |
-| A8 | Facebook sign-in; first-time users then pick a role and fill its fields | P1 |
+| A8 | Google login button shown as “Coming Soon” (replaces Facebook sign-in from the original app) | P1 |
 
 ### Location
 
@@ -250,16 +250,16 @@ The numbers here are **Proposed** targets, to be tested on real phones on the Ka
 | 1. Foundation | Schema, RLS, Auth, S1 to S3, S10, linking | RLS tests pass for all four roles |
 | 2. Tracking | S4, location sharing, Realtime | Role visibility verified on devices |
 | 3. Rides and chat | S5 to S8, push | Events and messages meet targets |
-| 4. Finish | S9, admin web, Facebook, visual comparison | Each screen checked against its original |
+| 4. Finish | S9, admin web, Google (Coming Soon) UI, visual comparison | Each screen checked against its original |
 | 5. Pilot | One service, with consent | Evaluation re-run |
 
 ## 13. Open questions
 
 1. Do you still have the source, APK, Canva or Figma files? They would settle the logo, photo, fonts and missing screens (Sign In, student and parent variants).
-2. What does the toggle on Transactions do? The paper does not say. A guess would be sharing on and off, but please confirm.
-3. What does the yellow button on Messages do?
+2. What does the toggle on Transactions do? **Resolved:** Toggles live location sharing on/off (matches L2).
+3. What does the yellow button on Messages do? **Resolved:** Opens a quick-compose modal to start or jump to a direct chat within the service.
 4. Is this for real use at RSHS III, or a portfolio rebuild? It changes how much of the consent and pilot work is needed.
-5. Keep Facebook sign-in? It adds Meta app setup.
+5. Keep Facebook sign-in? **Resolved:** Replaced with a “Continue with Google (Coming Soon)” button per project owner instruction.
 6. Do you agree with parent approval (A6) and real names for drivers?
 
 ## Appendix: version 1.1 UI backlog
