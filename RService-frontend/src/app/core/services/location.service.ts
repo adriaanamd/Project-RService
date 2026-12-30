@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { environment } from '../../../environments/environment';
 import { LiveLocation } from '../models/location.model';
@@ -8,7 +8,7 @@ import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
 @Injectable({ providedIn: 'root' })
-export class LocationService {
+export class LocationService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly demo = inject(DemoStoreService);
   private readonly supabase = inject(SupabaseService);
@@ -51,6 +51,14 @@ export class LocationService {
         this.stopBroadcasting();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.stopBroadcasting();
+    if (this.clockId) {
+      clearInterval(this.clockId);
+      this.clockId = null;
+    }
   }
 
   async toggleSharing(enabled: boolean): Promise<void> {
