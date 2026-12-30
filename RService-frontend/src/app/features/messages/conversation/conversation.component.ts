@@ -2,11 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { RSERVICE_QUICK_REPLIES } from '../../core/constants/quick-replies';
-import { QuickReplyOption } from '../../core/models/chat.model';
-import { AuthService } from '../../core/services/auth.service';
-import { ChatService } from '../../core/services/chat.service';
-import { ToastService } from '../../core/services/toast.service';
+import { RSERVICE_QUICK_REPLIES } from '../../../core/constants/quick-replies';
+import { QuickReplyOption } from '../../../core/models/chat.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { ChatService } from '../../../core/services/chat.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-conversation',
