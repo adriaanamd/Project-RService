@@ -1,0 +1,15 @@
+{
+  "name": "RService — RSHS III Transport Monitor",
+  "short_name": "RService",
+  "start_url": "/welcome",
+  "display": "standalone",
+  "background_color": "#205873",
+  "theme_color": "#205873",
+  "icons": [
+    {
+      "src": "assets/images/rservice-icon.jpg",
+      "sizes": "1024x1024",
+      "type": "image/jpeg"
+    }
+  ]
+}
