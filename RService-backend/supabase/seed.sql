@@ -11,14 +11,37 @@ DECLARE
   v_direct_conv_id uuid;
   v_pw text := extensions.crypt('RService2026!', extensions.gen_salt('bf'));
 BEGIN
-  INSERT INTO auth.users (id, instance_id, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, aud, role, created_at, updated_at)
+  INSERT INTO auth.users (
+    id, instance_id, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, aud, role,
+    confirmation_token, recovery_token, email_change_token_new, email_change,
+    phone_change, phone_change_token, email_change_token_current, reauthentication_token,
+    created_at, updated_at
+  )
   VALUES
-    (v_admin_id, '00000000-0000-0000-0000-000000000000', 'admin@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"RService Coordinator"}', 'authenticated', 'authenticated', now(), now()),
-    (v_driver_id, '00000000-0000-0000-0000-000000000000', 'juan.delacruz@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Juan Dela Cruz"}', 'authenticated', 'authenticated', now(), now()),
-    (v_student1_id, '00000000-0000-0000-0000-000000000000', 'john.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"John Andrei King"}', 'authenticated', 'authenticated', now(), now()),
-    (v_student2_id, '00000000-0000-0000-0000-000000000000', 'marianne.sylvia@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Marianne Sylvia"}', 'authenticated', 'authenticated', now(), now()),
-    (v_parent_id, '00000000-0000-0000-0000-000000000000', 'parent.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Elena King"}', 'authenticated', 'authenticated', now(), now())
-  ON CONFLICT (id) DO NOTHING;
+    (v_admin_id, '00000000-0000-0000-0000-000000000000', 'admin@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"RService Coordinator"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
+    (v_driver_id, '00000000-0000-0000-0000-000000000000', 'juan.delacruz@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Juan Dela Cruz"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
+    (v_student1_id, '00000000-0000-0000-0000-000000000000', 'john.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"John Andrei King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
+    (v_student2_id, '00000000-0000-0000-0000-000000000000', 'marianne.sylvia@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Marianne Sylvia"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now()),
+    (v_parent_id, '00000000-0000-0000-0000-000000000000', 'parent.king@rservice.rshs3.edu.ph', v_pw, now(), '{"provider":"email","providers":["email"]}', '{"full_name":"Elena King"}', 'authenticated', 'authenticated', '', '', '', '', '', '', '', '', now(), now())
+  ON CONFLICT (id) DO UPDATE SET
+    confirmation_token = COALESCE(auth.users.confirmation_token, ''),
+    recovery_token = COALESCE(auth.users.recovery_token, ''),
+    email_change_token_new = COALESCE(auth.users.email_change_token_new, ''),
+    email_change = COALESCE(auth.users.email_change, ''),
+    phone_change = COALESCE(auth.users.phone_change, ''),
+    phone_change_token = COALESCE(auth.users.phone_change_token, ''),
+    email_change_token_current = COALESCE(auth.users.email_change_token_current, ''),
+    reauthentication_token = COALESCE(auth.users.reauthentication_token, '');
+
+  INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  VALUES
+    (v_admin_id, v_admin_id, v_admin_id::text, jsonb_build_object('sub', v_admin_id::text, 'email', 'admin@rservice.rshs3.edu.ph'), 'email', now(), now(), now()),
+    (v_driver_id, v_driver_id, v_driver_id::text, jsonb_build_object('sub', v_driver_id::text, 'email', 'juan.delacruz@rservice.rshs3.edu.ph'), 'email', now(), now(), now()),
+    (v_student1_id, v_student1_id, v_student1_id::text, jsonb_build_object('sub', v_student1_id::text, 'email', 'john.king@rservice.rshs3.edu.ph'), 'email', now(), now(), now()),
+    (v_student2_id, v_student2_id, v_student2_id::text, jsonb_build_object('sub', v_student2_id::text, 'email', 'marianne.sylvia@rservice.rshs3.edu.ph'), 'email', now(), now(), now()),
+    (v_parent_id, v_parent_id, v_parent_id::text, jsonb_build_object('sub', v_parent_id::text, 'email', 'parent.king@rservice.rshs3.edu.ph'), 'email', now(), now(), now())
+  ON CONFLICT DO NOTHING;
 
   INSERT INTO public.profiles (id, role, full_name, phone)
   VALUES
