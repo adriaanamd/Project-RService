@@ -1,0 +1,45 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { SignupComponent } from './signup.component';
+
+describe('SignupComponent (S2)', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [SignupComponent],
+      providers: [provideRouter([])],
+    }).compileComponents();
+  });
+
+  it('renders Google Coming Soon instead of Facebook and switches fields per role', () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Continue with Google');
+    expect(el.textContent).toContain('Coming Soon');
+    expect(el.textContent).not.toContain('Facebook');
+    expect(el.querySelector('[data-testid="signup-grade-section"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="signup-service-code"]')).toBeTruthy();
+
+    fixture.componentInstance.role.set('parent');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="signup-student-id"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="signup-service-code"]')).toBeFalsy();
+
+    fixture.componentInstance.role.set('driver');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="signup-student-id"]')).toBeFalsy();
+    expect(el.querySelector('[data-testid="signup-grade-section"]')).toBeFalsy();
+  });
+
+  it('does not expose admin in the role dropdown', () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const options = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('select option'),
+    ).map((o) => (o as HTMLOptionElement).value);
+    expect(options).toEqual(['student', 'driver', 'parent']);
+  });
+});
