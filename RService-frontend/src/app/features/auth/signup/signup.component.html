@@ -1,0 +1,142 @@
+<div class="rs-mobile-viewport">
+  <main class="rs-phone-shell rs-auth-shell">
+    <div class="rs-auth-content">
+      <header class="rs-auth-header">
+        <h1>Create Account,</h1>
+        <p>Sign up to get started!</p>
+
+        <div class="rs-role-picker">
+          <select
+            aria-label="Account role"
+            data-testid="role-select"
+            [ngModel]="role()"
+            (ngModelChange)="role.set($event)"
+          >
+            <option value="student">Student</option>
+            <option value="driver">Driver</option>
+            <option value="parent">Parent</option>
+          </select>
+        </div>
+      </header>
+
+      <form class="rs-auth-form" (ngSubmit)="submit()">
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          autocomplete="email"
+          data-testid="signup-email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          required
+        />
+        <input
+          type="text"
+          name="fullName"
+          placeholder="Full Name"
+          autocomplete="name"
+          data-testid="signup-fullname"
+          [ngModel]="fullName()"
+          (ngModelChange)="fullName.set($event)"
+          required
+        />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="new-password"
+          data-testid="signup-password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          required
+        />
+
+        @if (role() === 'student') {
+          <input
+            type="text"
+            name="gradeSection"
+            placeholder="Grade &amp; Section"
+            data-testid="signup-grade-section"
+            [ngModel]="gradeSection()"
+            (ngModelChange)="gradeSection.set($event)"
+          />
+          <input
+            type="text"
+            name="serviceCode"
+            placeholder="Service Code"
+            data-testid="signup-service-code"
+            [ngModel]="serviceCode()"
+            (ngModelChange)="serviceCode.set($event)"
+          />
+        }
+
+        @if (role() === 'parent') {
+          <input
+            type="text"
+            name="studentId"
+            placeholder="Student ID"
+            data-testid="signup-student-id"
+            [ngModel]="studentUserCode()"
+            (ngModelChange)="studentUserCode.set($event)"
+          />
+        }
+
+        <label class="rs-consent-row">
+          <input
+            type="checkbox"
+            name="consent"
+            [ngModel]="consentAccepted()"
+            (ngModelChange)="consentAccepted.set($event)"
+          />
+          <span>
+            I agree to the
+            <button
+              type="button"
+              class="rs-inline-link"
+              (click)="showPrivacyModal.set(true)"
+            >
+              Data Privacy Notice
+            </button>
+          </span>
+        </label>
+
+        @if (role() === 'student' && isMinor()) {
+          <input
+            type="text"
+            name="guardianName"
+            placeholder="Parent / Guardian Name (for under 18)"
+            [ngModel]="guardianName()"
+            (ngModelChange)="guardianName.set($event)"
+          />
+        }
+
+        @if (errorText()) {
+          <p class="rs-form-error" data-testid="signup-error">{{ errorText() }}</p>
+        }
+
+        <div class="rs-auth-actions">
+          <button
+            type="submit"
+            class="rs-btn-gradient"
+            data-testid="register-btn"
+            [disabled]="loading"
+          >
+            {{ loading ? 'Creating Account...' : 'Register' }}
+          </button>
+
+          <app-google-coming-soon-btn />
+        </div>
+      </form>
+
+      <footer class="rs-auth-footer">
+        <span>I'm already a member, </span>
+        <a routerLink="/signin" class="rs-pink-link" data-testid="goto-signin">Sign In</a>
+      </footer>
+    </div>
+
+    <app-privacy-consent-modal
+      [open]="showPrivacyModal()"
+      (closed)="showPrivacyModal.set(false)"
+    />
+  </main>
+</div>
