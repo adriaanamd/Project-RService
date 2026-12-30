@@ -1,0 +1,186 @@
+.rs-messages-page {
+  flex: 1;
+  min-height: 100dvh;
+  background: #f5f7f9;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 92px;
+}
+
+.rs-messages-header {
+  padding: 18px 20px 10px;
+  text-align: center;
+
+  h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #131b23;
+  }
+}
+
+.rs-messages-body {
+  padding: 8px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rs-section-label {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #131b23;
+}
+
+.rs-section-label--yellow {
+  color: #e4ac08;
+}
+
+.rs-chat-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rs-avatar-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.rs-avatar-circle--yellow {
+  background: var(--rs-accent-yellow);
+}
+
+.rs-avatar-circle--teal {
+  background: var(--rs-deep-blue);
+}
+
+.rs-row-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rs-row-title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.rs-row-title--yellow {
+  color: #e4ac08;
+}
+
+.rs-row-title--teal {
+  color: var(--rs-chat-teal);
+}
+
+.rs-row-preview {
+  font-size: 12px;
+  color: #77828d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-divider {
+  height: 1px;
+  background: #e1e6ea;
+  margin: 2px 0;
+}
+
+.rs-empty-note {
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: #7f8a96;
+}
+
+.rs-compose-fab {
+  position: absolute;
+  right: 18px;
+  bottom: 84px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: var(--rs-accent-yellow);
+  box-shadow: 0 6px 18px rgba(204, 150, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.rs-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 32, 46, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 2000;
+}
+
+.rs-modal-card {
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rs-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #205873;
+  }
+  button {
+    border: none;
+    background: none;
+    font-size: 16px;
+    cursor: pointer;
+  }
+}
+
+.rs-contact-pick {
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid #d9e2ea;
+  background: #f8fbfd;
+  color: #18707c;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}

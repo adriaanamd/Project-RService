@@ -1,0 +1,101 @@
+<div class="rs-messages-page">
+  <header class="rs-messages-header">
+    <h1>Messages</h1>
+  </header>
+
+  <div class="rs-messages-body">
+    <section class="rs-chat-section">
+      <h2 class="rs-section-label rs-section-label--yellow">Service Chat</h2>
+
+      @if (chat.serviceGroupChat(); as group) {
+        <button
+          type="button"
+          class="rs-chat-row"
+          data-testid="service-group-chat-row"
+          (click)="openConversation(group.id)"
+        >
+          <span class="rs-avatar-circle rs-avatar-circle--yellow">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="2.6" fill="#ffffff" />
+              <path d="M6.5 18.5a5.5 5.5 0 0 1 11 0" fill="#ffffff" />
+              <circle cx="6.2" cy="10.2" r="1.8" fill="#ffffff" opacity="0.85" />
+              <circle cx="17.8" cy="10.2" r="1.8" fill="#ffffff" opacity="0.85" />
+            </svg>
+          </span>
+          <span class="rs-row-info">
+            <span class="rs-row-title rs-row-title--yellow">{{ group.title }}</span>
+            @if (group.lastMessage) {
+              <span class="rs-row-preview">{{ group.lastMessage }}</span>
+            }
+          </span>
+        </button>
+      } @else {
+        <p class="rs-empty-note">Join a service in Settings or Transactions to access Service Chat.</p>
+      }
+    </section>
+
+    <div class="rs-divider"></div>
+
+    <section class="rs-chat-section">
+      <h2 class="rs-section-label">Messages</h2>
+
+      @for (conv of chat.directChats(); track conv.id) {
+        <button
+          type="button"
+          class="rs-chat-row"
+          [attr.data-testid]="'direct-chat-' + conv.id"
+          (click)="openConversation(conv.id)"
+        >
+          <span class="rs-avatar-circle rs-avatar-circle--teal">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3" fill="#ffffff" />
+              <path d="M5.5 19.2a6.5 6.5 0 0 1 13 0" fill="#ffffff" />
+            </svg>
+          </span>
+          <span class="rs-row-info">
+            <span class="rs-row-title rs-row-title--teal">{{ conv.title }}</span>
+            @if (conv.lastMessage) {
+              <span class="rs-row-preview">{{ conv.lastMessage }}</span>
+            }
+          </span>
+        </button>
+      } @empty {
+        <p class="rs-empty-note">No direct conversations yet.</p>
+      }
+    </section>
+  </div>
+
+  <!-- Yellow compose FAB matching Capstone Figure 11 -->
+  <button
+    type="button"
+    class="rs-compose-fab"
+    aria-label="New direct message"
+    data-testid="messages-compose-fab"
+    (click)="showComposeModal.set(true)"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M14 5l6 6-6 6v-3.8c-5 0-8.5 1.5-11 4.8 1-5 4-9.5 11-10.2V5Z"
+        fill="#ffffff"
+      />
+    </svg>
+  </button>
+
+  @if (showComposeModal()) {
+    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="rs-modal-card">
+        <div class="rs-modal-head">
+          <h3>Start Direct Message</h3>
+          <button type="button" (click)="showComposeModal.set(false)">✕</button>
+        </div>
+        @for (c of composeContacts(); track c.userId) {
+          <button type="button" class="rs-contact-pick" (click)="startDirectChat(c.userId)">
+            {{ c.label }}
+          </button>
+        } @empty {
+          <p class="rs-empty-note">No service contacts available.</p>
+        }
+      </div>
+    </div>
+  }
+</div>
