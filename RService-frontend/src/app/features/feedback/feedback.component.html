@@ -1,0 +1,61 @@
+<div class="rs-mobile-viewport">
+  <div class="rs-phone-shell rs-feedback-shell">
+    <header class="rs-feedback-header">
+      <button
+        type="button"
+        class="rs-dark-back"
+        aria-label="Back to Transactions"
+        data-testid="feedback-back-btn"
+        (click)="goBack()"
+      >
+        ◀
+      </button>
+      <h1>Feedback</h1>
+    </header>
+
+    <main class="rs-feedback-body">
+      <section class="rs-rate-card">
+        <img
+          src="assets/images/rservice-logo-white.png"
+          alt=""
+          aria-hidden="true"
+          class="rs-card-watermark"
+        />
+        <div class="rs-rate-content">
+          <h2>How would you rate your ride?</h2>
+          <p class="rs-driver-sub">
+            {{ feedbackService.targetDriver()?.fullName || 'No Assigned Driver' }} (Driver)
+          </p>
+
+          <textarea
+            rows="3"
+            placeholder="Comments and Feedbacks here.."
+            data-testid="feedback-textarea"
+            [ngModel]="comment()"
+            (ngModelChange)="comment.set($event)"
+          ></textarea>
+
+          <button
+            type="button"
+            class="rs-submit-feedback-btn"
+            data-testid="submit-feedback-btn"
+            (click)="submit()"
+          >
+            SUBMIT FEEDBACK
+          </button>
+        </div>
+      </section>
+
+      <section class="rs-feedback-list" data-testid="feedback-list">
+        @for (item of feedbackService.serviceFeedbacks(); track item.id) {
+          <article class="rs-feedback-item">
+            <h3>{{ item.studentName }}</h3>
+            <p>{{ item.comment }}</p>
+          </article>
+        } @empty {
+          <p class="rs-empty-feedback">No feedback submitted for this service yet.</p>
+        }
+      </section>
+    </main>
+  </div>
+</div>
