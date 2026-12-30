@@ -1,0 +1,222 @@
+<div class="rs-admin-shell">
+  <header class="rs-admin-topbar">
+    <div class="rs-admin-brand">
+      <img src="assets/images/rservice-logo-white.png" alt="RService" />
+      <div>
+        <h1>RService Coordinator Portal</h1>
+        <p>Regional Science High School III · Transport Administration</p>
+      </div>
+    </div>
+
+    <div class="rs-admin-actions">
+      <span class="rs-admin-user">{{ auth.currentUser()?.fullName }}</span>
+      <button type="button" class="rs-admin-logout" data-testid="admin-logout-btn" (click)="auth.signOut()">
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <main class="rs-admin-main">
+    <section class="rs-kpi-grid" data-testid="admin-kpi-grid">
+      <div class="rs-kpi-card">
+        <span>Total Users</span>
+        <strong>{{ admin.stats().totalUsers }}</strong>
+      </div>
+      <div class="rs-kpi-card">
+        <span>Students (Assigned)</span>
+        <strong>{{ admin.stats().students }} ({{ admin.stats().assignedStudents }})</strong>
+      </div>
+      <div class="rs-kpi-card">
+        <span>Active Drivers Sharing</span>
+        <strong>{{ admin.stats().activeDriversSharing }} / {{ admin.stats().drivers }}</strong>
+      </div>
+      <div class="rs-kpi-card">
+        <span>Pending Parent Links</span>
+        <strong>{{ admin.stats().pendingParentLinks }}</strong>
+      </div>
+    </section>
+
+    <div class="rs-tab-bar">
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'users'"
+        data-testid="admin-tab-users"
+        (click)="activeTab.set('users')"
+      >
+        Users &amp; Assignments
+      </button>
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'fleet'"
+        data-testid="admin-tab-fleet"
+        (click)="activeTab.set('fleet')"
+      >
+        Fleet &amp; Capacity
+      </button>
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'audit'"
+        data-testid="admin-tab-audit"
+        (click)="activeTab.set('audit')"
+      >
+        Audit Logs
+      </button>
+    </div>
+
+    @if (activeTab() === 'users') {
+      <section class="rs-panel">
+        <div class="rs-panel-head">
+          <div class="rs-filter-group">
+            <label>Filter Role:</label>
+            <select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
+              <option value="all">All Roles</option>
+              <option value="student">Students</option>
+              <option value="driver">Drivers</option>
+              <option value="parent">Parents</option>
+              <option value="admin">Admins</option>
+            </select>
+          </div>
+
+          <button
+            type="button"
+            class="rs-btn-gradient rs-create-btn"
+            data-testid="admin-open-create-btn"
+            (click)="showCreateModal.set(true)"
+          >
+            + Create User
+          </button>
+        </div>
+
+        <div class="rs-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Email</th>
+                <th>Code / Grade</th>
+                <th>Assigned Driver</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of filteredUsers(); track u.id) {
+                <tr>
+                  <td><strong>{{ u.fullName }}</strong></td>
+                  <td><span class="rs-role-badge">{{ u.role | titlecase }}</span></td>
+                  <td>{{ u.email }}</td>
+                  <td>
+                    @if (u.role === 'driver') {
+                      {{ u.serviceCode }} (Cap {{ u.maxStudents }})
+                    } @else if (u.role === 'student') {
+                      {{ u.userCode }} · {{ u.gradeSection }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @if (u.role === 'student') {
+                      <select
+                        [ngModel]="u.driverId ?? ''"
+                        (ngModelChange)="assignStudent(u.id, $event)"
+                      >
+                        <option value="">Unassigned</option>
+                        @for (d of drivers(); track d.id) {
+                          <option [value]="d.id">{{ d.fullName }} ({{ driverCount(d.id) }}/{{ d.maxStudents }})</option>
+                        }
+                      </select>
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'fleet') {
+      <section class="rs-panel">
+        <h2>Driver Capacity &amp; Live Fleet</h2>
+        <div class="rs-fleet-grid">
+          @for (d of drivers(); track d.id) {
+            <div class="rs-fleet-card">
+              <div>
+                <h3>{{ d.fullName }}</h3>
+                <p>Service Code: <code>{{ d.serviceCode }}</code></p>
+                <p>Plate: {{ d.plateNumber || 'Not set' }} · Body: {{ d.bodyNumber || 'Not set' }}</p>
+                <p>Assigned: {{ driverCount(d.id) }} / {{ d.maxStudents }} students</p>
+              </div>
+              <div class="rs-cap-control">
+                <label>Max Capacity</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  [value]="d.maxStudents ?? 7"
+                  (change)="updateCapacity(d.id, $any($event.target).value)"
+                />
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'audit') {
+      <section class="rs-panel">
+        <h2>Security &amp; Action Audit Trail</h2>
+        <div class="rs-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Target</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (log of admin.auditLogs(); track log.id) {
+                <tr>
+                  <td>{{ log.createdAt | date: 'short' }}</td>
+                  <td>{{ log.actorName || log.actorId || 'System' }}</td>
+                  <td><code>{{ log.action }}</code></td>
+                  <td>{{ log.targetId || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </main>
+
+  @if (showCreateModal()) {
+    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="rs-modal-card">
+        <h3>Create User Account</h3>
+        <select [ngModel]="newRole()" (ngModelChange)="newRole.set($event)">
+          <option value="student">Student</option>
+          <option value="driver">Driver</option>
+          <option value="parent">Parent</option>
+          <option value="admin">Admin</option>
+        </select>
+        <input type="text" placeholder="Full Name" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+        <input type="email" placeholder="Email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" />
+        <input type="password" placeholder="Password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+        @if (newRole() === 'student') {
+          <input type="text" placeholder="Grade &amp; Section" [ngModel]="newGrade()" (ngModelChange)="newGrade.set($event)" />
+        }
+        @if (newRole() === 'driver') {
+          <input type="number" placeholder="Max Capacity (default 7)" [ngModel]="newMaxStudents()" (ngModelChange)="newMaxStudents.set($event)" />
+        }
+        <div class="rs-modal-btns">
+          <button type="button" class="rs-cancel-btn" (click)="showCreateModal.set(false)">Cancel</button>
+          <button type="button" class="rs-btn-gradient" (click)="createUser()">Create</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
