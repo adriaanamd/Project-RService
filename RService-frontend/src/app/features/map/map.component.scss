@@ -228,6 +228,12 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
+:host ::ng-deep .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.65);
+  padding: 1px 5px;
+}
+
 :host ::ng-deep .rs-pin-badge--stale {
   background: #7f7368;
   opacity: 0.85;
