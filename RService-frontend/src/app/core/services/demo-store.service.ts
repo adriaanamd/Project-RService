@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import {
   AdminStats,
   AdminUserRecord,
@@ -287,7 +287,7 @@ function createInitialDb(): DemoDbState {
 }
 
 @Injectable({ providedIn: 'root' })
-export class DemoStoreService {
+export class DemoStoreService implements OnDestroy {
   readonly state = signal<DemoDbState>(this.loadDb());
   private channel: BroadcastChannel | null = null;
 
@@ -298,6 +298,11 @@ export class DemoStoreService {
         this.state.set(this.loadDb());
       };
     }
+  }
+
+  ngOnDestroy(): void {
+    this.channel?.close();
+    this.channel = null;
   }
 
   resetDemoData(): void {
