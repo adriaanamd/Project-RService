@@ -1,0 +1,112 @@
+<div class="rs-mobile-viewport">
+  <main class="rs-phone-shell rs-auth-shell">
+    <div class="rs-auth-content">
+      <header class="rs-auth-header">
+        <h1>Welcome Back,</h1>
+        <p>Sign in to continue!</p>
+      </header>
+
+      <form class="rs-auth-form" (ngSubmit)="submit()">
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          autocomplete="email"
+          data-testid="signin-email"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          required
+        />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="current-password"
+          data-testid="signin-password"
+          [ngModel]="password()"
+          (ngModelChange)="password.set($event)"
+          required
+        />
+
+        <div class="rs-forgot-row">
+          <button
+            type="button"
+            class="rs-forgot-btn"
+            (click)="showForgotModal.set(true)"
+          >
+            Forgot password?
+          </button>
+        </div>
+
+        @if (errorText()) {
+          <p class="rs-form-error" data-testid="signin-error">{{ errorText() }}</p>
+        }
+
+        <div class="rs-auth-actions">
+          <button
+            type="submit"
+            class="rs-btn-gradient"
+            data-testid="signin-btn"
+            [disabled]="loading"
+          >
+            {{ loading ? 'Signing In...' : 'Sign In' }}
+          </button>
+
+          <app-google-coming-soon-btn />
+        </div>
+      </form>
+
+      <footer class="rs-auth-footer">
+        <span>I'm a new user, </span>
+        <a routerLink="/signup" class="rs-pink-link" data-testid="goto-signup">Sign Up</a>
+      </footer>
+
+      <div class="rs-demo-toggle-wrap">
+        <button
+          type="button"
+          class="rs-demo-toggle"
+          data-testid="demo-accounts-toggle"
+          (click)="showDemoDrawer.set(!showDemoDrawer())"
+        >
+          {{ showDemoDrawer() ? 'Hide Demo Accounts' : 'Quick Demo Accounts' }}
+        </button>
+
+        @if (showDemoDrawer()) {
+          <div class="rs-demo-grid">
+            <button type="button" data-testid="demo-student" (click)="quickDemoLogin('john.king@rservice.rshs3.edu.ph')">
+              Student · John King
+            </button>
+            <button type="button" data-testid="demo-driver" (click)="quickDemoLogin('juan.delacruz@rservice.rshs3.edu.ph')">
+              Driver · Juan Dela Cruz
+            </button>
+            <button type="button" data-testid="demo-parent" (click)="quickDemoLogin('parent.king@rservice.rshs3.edu.ph')">
+              Parent · Elena King
+            </button>
+            <button type="button" data-testid="demo-admin" (click)="quickDemoLogin('admin@rservice.rshs3.edu.ph')">
+              Admin · Coordinator
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (showForgotModal()) {
+      <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
+        <div class="rs-modal-card">
+          <h3>Reset Password</h3>
+          <p>Enter your registered email to receive a reset link.</p>
+          <input
+            type="email"
+            placeholder="Email address"
+            [ngModel]="resetEmail()"
+            (ngModelChange)="resetEmail.set($event)"
+          />
+          <div class="rs-modal-btns">
+            <button type="button" class="rs-cancel-btn" (click)="showForgotModal.set(false)">Cancel</button>
+            <button type="button" class="rs-btn-gradient" (click)="submitReset()">Send Link</button>
+          </div>
+        </div>
+      </div>
+    }
+  </main>
+</div>
