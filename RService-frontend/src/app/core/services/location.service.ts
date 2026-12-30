@@ -157,7 +157,7 @@ export class LocationService implements OnDestroy {
     try {
       const pos = await Geolocation.getCurrentPosition({
         enableHighAccuracy: true,
-        timeout: 4500,
+        timeout: 1500,
       });
       lat = pos.coords.latitude;
       lng = pos.coords.longitude;
