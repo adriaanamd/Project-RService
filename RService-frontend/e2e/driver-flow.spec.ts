@@ -24,5 +24,13 @@ test.describe('Driver End-to-End Flow (Live Supabase)', () => {
     await expect(page.getByText('2023-LPt6u-d')).toBeVisible();
     await page.getByTestId('logout-btn').click();
     await expect(page).toHaveURL(/\/signin$/);
+
+    // Re-enable live sharing on the demo driver so student/parent flows see JDC active
+    await page.getByTestId('signin-email').fill('juan.delacruz@rservice.rshs3.edu.ph');
+    await page.getByTestId('signin-password').fill('RService2026!');
+    await page.getByTestId('signin-btn').click();
+    await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
+    await page.getByTestId('map-sharing-pill').click();
+    await page.waitForTimeout(800);
   });
 });
