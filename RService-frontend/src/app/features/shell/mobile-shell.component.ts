@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { OfflineQueueService } from '../../core/services/offline-queue.service';
 import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-nav.component';
 
 @Component({
@@ -9,6 +10,15 @@ import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-na
   template: `
     <div class="rs-mobile-viewport">
       <div class="rs-phone-shell rs-app-shell">
+        @if (!offline.isOnline() || offline.queue().length > 0) {
+          <div class="rs-offline-bar" data-testid="offline-banner">
+            @if (!offline.isOnline()) {
+              Offline mode — actions queued ({{ offline.queue().length }})
+            } @else {
+              Syncing {{ offline.queue().length }} queued update(s)...
+            }
+          </div>
+        }
         <div class="rs-app-body">
           <router-outlet />
         </div>
@@ -21,6 +31,15 @@ import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-na
       .rs-app-shell {
         position: relative;
       }
+      .rs-offline-bar {
+        background: #ffc30b;
+        color: #1a2d3a;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-align: center;
+        padding: 5px 10px;
+        flex-shrink: 0;
+      }
       .rs-app-body {
         flex: 1;
         display: flex;
@@ -31,4 +50,6 @@ import { BottomNavComponent } from '../../shared/components/bottom-nav/bottom-na
     `,
   ],
 })
-export class MobileShellComponent {}
+export class MobileShellComponent {
+  readonly offline = inject(OfflineQueueService);
+}
