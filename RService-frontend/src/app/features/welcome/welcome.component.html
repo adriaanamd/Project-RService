@@ -1,0 +1,83 @@
+<div class="rs-mobile-viewport">
+  <main
+    class="rs-phone-shell rs-welcome-shell"
+    (pointerdown)="onPointerDown($event)"
+    (pointerup)="onPointerUp($event)"
+  >
+    <div class="rs-welcome-bg-map"></div>
+    <div class="rs-welcome-bg-bus"></div>
+    <div class="rs-welcome-tint"></div>
+
+    <div class="rs-corner rs-corner--tl" aria-hidden="true"></div>
+    <div class="rs-corner rs-corner--tr" aria-hidden="true"></div>
+    <div class="rs-corner rs-corner--bl" aria-hidden="true"></div>
+    <div class="rs-corner rs-corner--br" aria-hidden="true"></div>
+
+    <div class="rs-slides-viewport">
+      <div
+        class="rs-slides-track"
+        [style.transform]="'translateX(-' + activeSlide() * 100 + '%)'"
+      >
+        <section class="rs-slide" data-testid="welcome-slide-1">
+          <p class="rs-slide-copy">
+            With a fleet of<br />
+            professional drivers,<br />
+            we ensure that<br />
+            getting from point A<br />
+            to point B has never<br />
+            been easier
+          </p>
+        </section>
+
+        <section class="rs-slide" data-testid="welcome-slide-2">
+          <p class="rs-slide-copy">
+            Get ready to embark<br />
+            on a smooth and<br />
+            efficient journey
+          </p>
+        </section>
+
+        <section class="rs-slide rs-slide--brand" data-testid="welcome-slide-3">
+          <img
+            src="assets/images/rservice-logo-white.png"
+            alt="RService truck logo"
+            class="rs-brand-logo"
+          />
+          <h1 class="rs-brand-title">RSERVICE</h1>
+          <p class="rs-brand-tagline">Our Service for your Service</p>
+          <button
+            type="button"
+            class="rs-getting-started-btn"
+            data-testid="getting-started-btn"
+            (click)="getStarted()"
+          >
+            GETTING STARTED
+          </button>
+        </section>
+      </div>
+    </div>
+
+    @if (activeSlide() > 0) {
+      <button
+        type="button"
+        class="rs-slide-tap rs-slide-tap--prev"
+        aria-label="Previous slide"
+        data-testid="welcome-prev"
+        (click)="prevSlide()"
+      >
+        ‹
+      </button>
+    }
+    @if (activeSlide() < 2) {
+      <button
+        type="button"
+        class="rs-slide-tap rs-slide-tap--next"
+        aria-label="Next slide"
+        data-testid="welcome-next"
+        (click)="nextSlide()"
+      >
+        ›
+      </button>
+    }
+  </main>
+</div>
