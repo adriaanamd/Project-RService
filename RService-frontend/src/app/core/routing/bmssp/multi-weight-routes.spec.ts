@@ -19,9 +19,9 @@ describe('Multi-weight BMSSP route options (Waze / Google Maps style)', () => {
         // Short narrow alley: shortest distance, slow + penalized on safest
         { from: 0, to: 2, distanceMeters: 450, durationSeconds: 90, highway: 'service', roadName: 'Narrow Service Alley' },
         { from: 2, to: 4, distanceMeters: 450, durationSeconds: 90, highway: 'service', roadName: 'Narrow Service Alley' },
-        // Wide main arterial: moderate distance, balanced ETA, preferred on safest
-        { from: 0, to: 3, distanceMeters: 850, durationSeconds: 60, highway: 'primary', roadName: 'Rizal Highway' },
-        { from: 3, to: 4, distanceMeters: 850, durationSeconds: 60, highway: 'primary', roadName: 'Rizal Highway' },
+        // Wide main arterial: slightly slower than expressway, preferred on safest (100 * 0.88 = 88 < 90 * 1.1 = 99)
+        { from: 0, to: 3, distanceMeters: 850, durationSeconds: 50, highway: 'primary', roadName: 'Rizal Highway' },
+        { from: 3, to: 4, distanceMeters: 850, durationSeconds: 50, highway: 'primary', roadName: 'Rizal Highway' },
       ],
     );
 
