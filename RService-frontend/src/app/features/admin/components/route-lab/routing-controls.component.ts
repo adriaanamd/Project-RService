@@ -116,17 +116,31 @@ export interface LayerToggles {
         <div class="rl-seg">
           <button
             type="button"
-            [class.is-active]="metric() === 'distance'"
-            (click)="metricChange.emit('distance')"
-          >
-            Distance (m)
-          </button>
-          <button
-            type="button"
             [class.is-active]="metric() === 'duration'"
             (click)="metricChange.emit('duration')"
           >
-            Time (s)
+            Fastest
+          </button>
+          <button
+            type="button"
+            [class.is-active]="metric() === 'distance'"
+            (click)="metricChange.emit('distance')"
+          >
+            Shortest
+          </button>
+          <button
+            type="button"
+            [class.is-active]="metric() === 'safest'"
+            (click)="metricChange.emit('safest')"
+          >
+            Safest
+          </button>
+          <button
+            type="button"
+            [class.is-active]="metric() === 'balanced'"
+            (click)="metricChange.emit('balanced')"
+          >
+            Balanced
           </button>
         </div>
 

@@ -24,8 +24,10 @@ import {
   escapeHtml,
   renderRoadNetworkLayer,
   renderRouteAssignmentsLayer,
+  renderSelectableRouteAlternatives,
   renderServiceAreaBorders,
 } from '../../core/routing/leaflet-overlay.util';
+import { RouteOption } from '../../core/routing/bmssp/bmssp.types';
 import { SERVICE_AREA_MAP_BOUNDS } from '../../core/routing/service-area';
 import {
   colorForStopKind,
@@ -61,6 +63,8 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   readonly routingDrawerOpen = signal(false);
   readonly tripDirection = signal<TripDirection>('to_school');
   readonly activeComputation = signal<RoutingComputation | null>(null);
+  readonly routeOptions = signal<readonly RouteOption[]>([]);
+  readonly selectedRouteOptionId = signal<string | null>(null);
   readonly completedStudentIds = signal<Set<string>>(new Set<string>());
   readonly absentStudentNames = computed<string[]>(() =>
     this.auth
@@ -161,6 +165,42 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   focusAssignment(item: RoutingAssignment): void {
     if (this.map && item.path.reachable) {
       this.map.setView([item.target.lat, item.target.lng], 16, { animate: true });
+    }
+    const comp = this.activeComputation();
+    const net = this.routing.activeNetwork();
+    if (comp && net && item.path.reachable) {
+      void this.loadOptionsForTarget(net, comp.snappedSources, item.target);
+    }
+  }
+
+  selectRouteOption(optionId: string): void {
+    this.selectedRouteOptionId.set(optionId);
+    if (this.routeOverlayLayer && this.routeOptions().length > 0) {
+      renderSelectableRouteAlternatives(
+        this.routeOverlayLayer,
+        this.routeOptions(),
+        optionId,
+        (id) => this.selectRouteOption(id),
+      );
+    }
+  }
+
+  private async loadOptionsForTarget(
+    network: NonNullable<ReturnType<RoutingService['activeNetwork']>>,
+    sources: readonly RoutingPin[],
+    target: RoutingPin,
+  ): Promise<void> {
+    const res = await this.routing.computeRouteOptions(network, sources, target);
+    this.routeOptions.set(res.options);
+    const chosenId = res.recommendedOptionId ?? res.options[0]?.id ?? null;
+    this.selectedRouteOptionId.set(chosenId);
+    if (this.routeOverlayLayer && res.options.length > 0) {
+      renderSelectableRouteAlternatives(
+        this.routeOverlayLayer,
+        res.options,
+        chosenId,
+        (id) => this.selectRouteOption(id),
+      );
     }
   }
 
@@ -263,6 +303,15 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
       this.activeComputation.set(comp);
       this.renderBmsspOverlays(comp);
+
+      // Compute Waze / Google Maps-style selectable multi-weight routes for the active next stop.
+      const primaryStop = comp.orderedAssignments.find((a) => a.path.distanceMeters > 0) ?? comp.orderedAssignments[0];
+      if (primaryStop) {
+        await this.loadOptionsForTarget(network, comp.snappedSources, primaryStop.target);
+      } else {
+        this.routeOptions.set([]);
+        this.selectedRouteOptionId.set(null);
+      }
     } catch {
       // Keep map resilient if offline or Overpass API is unreachable.
     }

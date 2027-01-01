@@ -43,6 +43,7 @@ test.describe('BMSSP Routing (Driver, Student, and Coordinator Dispatch)', () =>
     await expect(page.getByTestId('driver-route-sheet')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('driver-route-sheet')).toContainText('Active Route Queue');
     await expect(page.getByTestId('driver-next-stop')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('driver-route-options')).toBeVisible({ timeout: 15_000 });
     await page.getByTestId('driver-trip-home').click();
     await expect(page.getByTestId('driver-next-stop')).toBeVisible();
   });
