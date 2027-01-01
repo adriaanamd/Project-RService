@@ -34,6 +34,7 @@ for (const tbl of expectedTables) {
 assert.match(combinedSql, /Admin role cannot be self-assigned/i, 'complete_signup must block admin');
 assert.match(combinedSql, /FOR UPDATE/i, 'Service capacity joins must use FOR UPDATE row lock');
 assert.match(combinedSql, /CREATE OR REPLACE FUNCTION public\.can_view_location/i, 'Missing can_view_location RLS helper');
+assert.match(combinedSql, /terms_of_service/i, 'Missing terms_of_service consent tracking');
 assert.match(combinedSql, /ALTER PUBLICATION supabase_realtime ADD TABLE public\.locations/i, 'Missing Realtime publication');
 
 console.log(`Verified ${files.length} SQL migrations and all ${expectedTables.length} RLS-protected tables.`);
