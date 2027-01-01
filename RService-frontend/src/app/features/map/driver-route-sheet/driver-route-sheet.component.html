@@ -1,0 +1,144 @@
+<section class="dr-sheet" data-testid="driver-route-sheet">
+  <div class="dr-head">
+    <div>
+      <strong>{{ isDriver() ? 'Active Route Queue' : 'Shuttle Routes & ETA' }}</strong>
+      @if (computation(); as comp) {
+        <span class="dr-sub">
+          {{ orderedQueue().length }} stops ·
+          {{ comp.executionEngine === 'edge-function' ? 'Live Server Route' : 'Road Network' }}
+        </span>
+      }
+    </div>
+    <div class="dr-head-btns">
+      <button type="button" (click)="refreshViewport.emit()">Refresh Roads</button>
+      <button type="button" aria-label="Close routes panel" (click)="closeSheet.emit()">✕</button>
+    </div>
+  </div>
+
+  <div class="dr-trip-tabs" data-testid="map-trip-direction">
+    <button
+      type="button"
+      [class.is-active]="tripDirection() === 'to_school'"
+      data-testid="driver-trip-school"
+      (click)="tripDirectionChange.emit('to_school')"
+    >
+      Morning Pickup
+    </button>
+    <button
+      type="button"
+      [class.is-active]="tripDirection() === 'to_home'"
+      data-testid="driver-trip-home"
+      (click)="tripDirectionChange.emit('to_home')"
+    >
+      Dismissal Drop-off
+    </button>
+    <button
+      type="button"
+      [class.is-active]="tripDirection() === 'multi_stop'"
+      (click)="tripDirectionChange.emit('multi_stop')"
+    >
+      All Stops
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="dr-loading">Calculating shortest road route…</p>
+  } @else if (nextStop(); as next) {
+    <div class="dr-next-card" data-testid="driver-next-stop">
+      <div class="dr-next-top">
+        <div>
+          <span class="dr-eyebrow">Next Stop</span>
+          <div class="dr-next-title">
+            <em class="dr-kind-tag" [style.background]="stopColor(next.target.stopKind)">
+              {{ stopLabel(next.target.stopKind) }}
+            </em>
+            <strong>{{ next.target.label }}</strong>
+          </div>
+          @if (nextTurnSummary()) {
+            <p class="dr-via">via {{ nextTurnSummary() }}</p>
+          }
+        </div>
+        <div class="dr-next-eta">
+          <strong>{{ formatDur(next.path.durationSeconds) }}</strong>
+          <span>{{ formatDist(next.path.distanceMeters) }}</span>
+        </div>
+      </div>
+
+      @if (isDriver() && next.target.studentId) {
+        <div class="dr-quick-actions">
+          @if (tripDirection() === 'to_home') {
+            <button
+              type="button"
+              class="dr-action-btn is-drop"
+              data-testid="driver-quick-drop"
+              (click)="triggerBoarding(next, 'drop')"
+            >
+              Mark Dropped Off
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="dr-action-btn is-pickup"
+              data-testid="driver-quick-pickup"
+              (click)="triggerBoarding(next, 'pickup')"
+            >
+              Mark Picked Up
+            </button>
+          }
+          <button
+            type="button"
+            class="dr-action-btn is-absent"
+            (click)="triggerBoarding(next, 'absent')"
+          >
+            Absent
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (absentNames().length > 0 && isDriver()) {
+    <p class="dr-absent-note" data-testid="driver-absent-skipped">
+      Skipped today (absent): {{ absentNames().join(', ') }}
+    </p>
+  }
+
+  <ul class="dr-queue">
+    @for (item of orderedQueue(); track item.target.id) {
+      <li [class.is-done]="isCompleted(item)">
+        <div class="dr-row-main">
+          <button
+            type="button"
+            class="dr-row-btn"
+            (click)="toggleExpand(item.target.id); selectAssignment.emit(item)"
+          >
+            <span class="dr-stop-meta">
+              <em class="dr-kind-tag" [style.background]="stopColor(item.target.stopKind)">
+                {{ stopLabel(item.target.stopKind) }}
+              </em>
+              <span class="dr-stop-name">{{ item.target.label }}</span>
+            </span>
+            <span class="dr-stop-stats">
+              @if (isCompleted(item)) {
+                Done
+              } @else {
+                {{ formatDist(item.path.distanceMeters) }} · {{ formatDur(item.path.durationSeconds) }}
+              }
+            </span>
+          </button>
+        </div>
+
+        @if (expandedId() === item.target.id && item.path.steps.length > 0) {
+          <ol class="dr-steps">
+            @for (step of item.path.steps; track $index) {
+              <li>
+                <span>{{ step.roadName }}</span>
+                <span>{{ formatDist(step.distanceMeters) }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </li>
+    }
+  </ul>
+</section>
