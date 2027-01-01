@@ -1,16 +1,16 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { RideEvent, RideEventType } from '../models/ride.model';
+import { ApiClientService } from './api-client.service';
 import { AuthService } from './auth.service';
 import { DemoStoreService } from './demo-store.service';
 import { OfflineQueueService, QueuedRideEvent } from './offline-queue.service';
-import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class RideService {
   private readonly auth = inject(AuthService);
   private readonly demo = inject(DemoStoreService);
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiClientService);
   private readonly offline = inject(OfflineQueueService);
   private readonly toast = inject(ToastService);
 
@@ -19,7 +19,7 @@ export class RideService {
   readonly historyLogs = computed<RideEvent[]>(() => {
     const user = this.auth.currentUser();
     if (!user) return [];
-    const base = this.supabase.isConfigured()
+    const base = this.api.isConfigured()
       ? this.remoteEvents()
       : this.demo.getRideEventsForUser(user.id);
 
@@ -41,8 +41,10 @@ export class RideService {
   constructor() {
     effect(() => {
       const user = this.auth.currentUser();
-      if (user && this.supabase.isConfigured()) {
+      if (user && this.api.isConfigured()) {
         void this.refreshRemoteRideEvents();
+      } else if (!user && this.api.isConfigured()) {
+        this.remoteEvents.set([]);
       }
       if (this.offline.isOnline() && user) {
         void this.flushQueuedEvents();
@@ -51,29 +53,13 @@ export class RideService {
   }
 
   async refreshRemoteRideEvents(): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
-    const { data, error } = await client
-      .from('ride_events')
-      .select('id, student_id, driver_id, type, note, created_at, students(profiles(full_name))')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (error || !data) return;
-    this.remoteEvents.set(
-      (data as Array<Record<string, unknown>>).map((row) => {
-        const stu = row['students'] as { profiles?: { full_name?: string } } | null;
-        return {
-          id: String(row['id']),
-          studentId: String(row['student_id']),
-          studentName: stu?.profiles?.full_name ?? 'Student',
-          driverId: String(row['driver_id']),
-          type: row['type'] as RideEventType,
-          note: (row['note'] as string | null) ?? null,
-          createdAt: String(row['created_at']),
-        };
-      }),
-    );
+    if (!this.api.isConfigured() || !this.api.session()) return;
+    try {
+      const res = await this.api.request<{ events: RideEvent[] }>('rides');
+      this.remoteEvents.set(res.events ?? []);
+    } catch {
+      // Ignore transient ride history fetch errors
+    }
   }
 
   async markEvent(studentId: string, type: RideEventType, note?: string): Promise<void> {
@@ -86,20 +72,19 @@ export class RideService {
       return;
     }
 
-    if (!this.supabase.isConfigured() || !this.supabase.client) {
+    if (!this.api.isConfigured()) {
       const evt = this.demo.markRideEvent(user.id, studentId, type, note);
       const label = type === 'pickup' ? 'Picked up' : type === 'drop' ? 'Dropped off' : 'Marked absent';
       this.toast.show(`${label}: ${evt.studentName}`, 'success');
       return;
     }
 
-    const { error } = await this.supabase.client.rpc('mark_ride_event', {
-      p_student_id: studentId,
-      p_type: type,
-      p_note: note ?? null,
+    const res = await this.api.request<{ events: RideEvent[] }>('rides', {
+      method: 'POST',
+      body: { studentId, type, note: note ?? null },
     });
-    if (error) throw new Error(error.message);
-    await Promise.all([this.refreshRemoteRideEvents(), this.auth.refreshCurrentProfile()]);
+    this.remoteEvents.set(res.events ?? []);
+    await this.auth.refreshCurrentProfile();
     this.toast.show(
       type === 'pickup' ? 'Marked Pick Up' : type === 'drop' ? 'Marked Drop' : 'Marked Absent',
       'success',
@@ -112,20 +97,21 @@ export class RideService {
     const pending = this.offline.queue().filter((i) => i.kind === 'ride_event');
     for (const item of pending) {
       if (item.kind !== 'ride_event') continue;
-      if (!this.supabase.isConfigured() || !this.supabase.client) {
+      if (!this.api.isConfigured()) {
         this.demo.markRideEvent(user.id, item.studentId, item.type, item.note, item.clientCreatedAt);
       } else {
-        await this.supabase.client.rpc('mark_ride_event', {
-          p_student_id: item.studentId,
-          p_type: item.type,
-          p_note: item.note ?? null,
-          p_client_created_at: item.clientCreatedAt,
+        const res = await this.api.request<{ events: RideEvent[] }>('rides', {
+          method: 'POST',
+          body: {
+            studentId: item.studentId,
+            type: item.type,
+            note: item.note ?? null,
+            clientCreatedAt: item.clientCreatedAt,
+          },
         });
+        this.remoteEvents.set(res.events ?? []);
       }
       this.offline.remove(item.localId);
-    }
-    if (pending.length > 0 && this.supabase.isConfigured()) {
-      await this.refreshRemoteRideEvents();
     }
   }
 }
