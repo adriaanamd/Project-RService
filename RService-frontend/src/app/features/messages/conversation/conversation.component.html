@@ -8,7 +8,16 @@
         data-testid="conv-back-btn"
         (click)="goBack()"
       >
-        ◀
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M15 18l-6-6 6-6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
       <h1 data-testid="conv-title">{{ conversationTitle() }}</h1>
     </header>
