@@ -66,9 +66,9 @@ describe('AdminRouteLabPanelComponent', () => {
     expect(el.querySelector('[data-testid="route-lab-map"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="routing-controls"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="parity-badge"]')?.textContent).toContain('Exact Parity');
-    const summaryBtn = el.querySelector('.rl-assign-summary') as HTMLButtonElement | null;
-    expect(summaryBtn).toBeTruthy();
-    summaryBtn?.click();
+    const summaryBtns = el.querySelectorAll('.rl-assign-summary');
+    expect(summaryBtns.length).toBeGreaterThanOrEqual(7);
+    (summaryBtns[1] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toMatch(/Rizal Highway|Kalayaan Avenue/);
     expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toContain('Home');
