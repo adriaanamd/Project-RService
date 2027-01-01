@@ -84,7 +84,7 @@ export class SafetyService implements OnDestroy {
     const driverId =
       user?.role === 'driver'
         ? user.id
-        : (this.auth.assignedDriver()?.userId ?? 'u-driver-1');
+        : (this.auth.assignedDriver()?.driverId ?? 'u-driver-1');
     const saved = this.demoSafety.getManifest(driverId);
     const rosterCount = this.auth
       .assignedStudents()
@@ -173,7 +173,7 @@ export class SafetyService implements OnDestroy {
     });
 
     const driverId =
-      user.role === 'driver' ? user.id : (this.auth.assignedDriver()?.userId ?? user.id);
+      user.role === 'driver' ? user.id : (this.auth.assignedDriver()?.driverId ?? user.id);
     const driverName =
       user.role === 'driver' ? user.fullName : (this.auth.assignedDriver()?.fullName ?? 'Shuttle Driver');
     const decision = evaluateSafetyTelemetry({
@@ -238,7 +238,7 @@ export class SafetyService implements OnDestroy {
     if (!user) return;
 
     const driverId =
-      user.role === 'driver' ? user.id : (this.auth.assignedDriver()?.userId ?? 'u-driver-1');
+      user.role === 'driver' ? user.id : (this.auth.assignedDriver()?.driverId ?? 'u-driver-1');
     const driverName =
       user.role === 'driver' ? user.fullName : (this.auth.assignedDriver()?.fullName ?? 'Juan Dela Cruz');
     const manifest = this.driverManifest();
@@ -438,7 +438,7 @@ export class SafetyService implements OnDestroy {
     this.toast.show('Cleared simulated safety incidents', 'info');
   }
 
-  startCheckinCountdown(incidentId: string, seconds = SAFETY_THRESHOLDS.checkinCountdownSec): void {
+  startCheckinCountdown(incidentId: string, seconds: number = SAFETY_THRESHOLDS.checkinCountdownSec): void {
     this.clearCountdownTimer();
     this.activeCheckinIncidentId.set(incidentId);
     this.checkinSecondsLeft.set(seconds);
@@ -463,7 +463,7 @@ export class SafetyService implements OnDestroy {
     if (samples.length > 0) {
       const user = this.auth.currentUser();
       const driverId =
-        user?.role === 'driver' ? user.id : (this.auth.assignedDriver()?.userId ?? samples[0].userId);
+        user?.role === 'driver' ? user.id : (this.auth.assignedDriver()?.driverId ?? samples[0].userId);
       try {
         await this.api.request('incidents/telemetry/batch', {
           method: 'POST',
