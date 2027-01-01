@@ -37,6 +37,7 @@ export interface RoutingPin {
   readonly kind: 'source' | 'target';
   readonly stopKind?: RoutingStopKind;
   readonly initials?: string;
+  readonly studentId?: string;
 }
 
 export interface SnappedPin extends RoutingPin {
@@ -74,6 +75,8 @@ export interface RoutingComputation {
   readonly bmsspMetrics: BmsspMetrics;
   readonly parity: AlgorithmParityReport | null;
   readonly assignments: RoutingAssignment[];
+  /** Reachable assignments ordered nearest-first for live driver turn-by-turn dispatch. */
+  readonly orderedAssignments: RoutingAssignment[];
   readonly voronoi: VoronoiPartitionSummary[];
   readonly pivotCoords: Array<[number, number]>;
   readonly trace: BmsspResult['trace'];
@@ -86,6 +89,7 @@ interface EdgeRoutingResponse {
   snappedSources: Array<{ input: LatLng; vertexId: number; lat: number; lng: number; snapDistanceMeters: number }>;
   snappedTargets: Array<{ input: LatLng; vertexId: number; lat: number; lng: number; snapDistanceMeters: number }>;
   paths: ReconstructedPath[];
+  orderedTargetIndices?: number[];
   voronoi: VoronoiPartitionSummary[];
   pivotCoords: Array<[number, number]>;
   metrics: BmsspMetrics;
@@ -199,6 +203,13 @@ export class RoutingService {
             };
           });
 
+          const orderedAssignments =
+            edgeRes.orderedTargetIndices && edgeRes.orderedTargetIndices.length > 0
+              ? edgeRes.orderedTargetIndices
+                  .map((idx) => assignments[idx])
+                  .filter((a): a is RoutingAssignment => Boolean(a))
+              : this.sortAssignmentsNearestFirst(assignments);
+
           const computation: RoutingComputation = {
             executionEngine: 'edge-function',
             graph: network.graph,
@@ -210,6 +221,7 @@ export class RoutingService {
             bmsspMetrics: edgeRes.metrics,
             parity: edgeRes.parity ?? null,
             assignments,
+            orderedAssignments,
             voronoi: edgeRes.voronoi,
             pivotCoords: edgeRes.pivotCoords,
             trace: edgeRes.trace ?? [],
@@ -311,10 +323,18 @@ export class RoutingService {
       bmsspMetrics: bmsspResult.metrics,
       parity,
       assignments,
+      orderedAssignments: this.sortAssignmentsNearestFirst(assignments),
       voronoi,
       pivotCoords,
       trace: bmsspResult.trace,
     };
+  }
+
+  private sortAssignmentsNearestFirst(assignments: readonly RoutingAssignment[]): RoutingAssignment[] {
+    return assignments
+      .filter((a) => a.path.reachable)
+      .slice()
+      .sort((a, b) => a.path.totalCost - b.path.totalCost);
   }
 
   snapPins(network: LoadedRoadNetwork, pins: readonly RoutingPin[]): SnappedPin[] {
