@@ -2,6 +2,7 @@ import { TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import { LocationService } from '../../core/services/location.service';
 import { ToastService } from '../../core/services/toast.service';
 
 @Component({
@@ -13,6 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
 })
 export class SettingsComponent {
   readonly auth = inject(AuthService);
+  readonly locationService = inject(LocationService);
   private readonly toast = inject(ToastService);
 
   readonly showPasswordModal = signal(false);
@@ -59,6 +61,10 @@ export class SettingsComponent {
     this.confirmPassword.set('');
     this.showPasswordModal.set(false);
     this.toast.show('Password updated successfully', 'success');
+  }
+
+  async toggleLocation(enabled: boolean): Promise<void> {
+    await this.locationService.toggleSharing(enabled);
   }
 
   async respondLink(linkId: string, decision: 'approved' | 'rejected'): Promise<void> {

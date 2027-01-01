@@ -31,6 +31,32 @@
       <span class="rs-chevron">›</span>
     </button>
 
+    @if (auth.currentUser()?.role === 'student' || auth.currentUser()?.role === 'driver') {
+      <div class="rs-menu-row rs-location-row">
+        <span class="rs-row-left">
+          <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
+            <circle cx="12" cy="11" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+          <span>Enable Location</span>
+        </span>
+        <label class="rs-switch" aria-label="Enable Location">
+          <input
+            type="checkbox"
+            data-testid="settings-location-toggle"
+            [checked]="locationService.isSharing()"
+            (change)="toggleLocation($any($event.target).checked)"
+          />
+          <span class="rs-switch-slider"></span>
+        </label>
+      </div>
+    }
+
     <button
       type="button"
       class="rs-menu-row"

@@ -26,6 +26,10 @@ describe('SettingsComponent (S10)', () => {
     );
     expect(el.querySelector('[data-testid="settings-role"]')?.textContent).toContain('Driver');
     expect(el.textContent).toContain('Service Code: 2023-LPt6u-d');
+    expect(el.textContent).toContain('Enable Location');
+    const toggle = el.querySelector('[data-testid="settings-location-toggle"]') as HTMLInputElement;
+    expect(toggle).toBeTruthy();
+    expect(toggle.checked).toBe(true);
     expect(el.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
   });
 });
