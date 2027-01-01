@@ -82,11 +82,34 @@
     @if (routingDrawerOpen()) {
       <section class="rs-bmssp-drawer" data-testid="map-bmssp-drawer">
         <div class="rs-bmssp-head">
-          <strong>BMSSP Road Routing</strong>
+          <strong>BMSSP Stops &amp; Routes</strong>
           <div class="rs-bmssp-actions">
             <button type="button" (click)="runBmsspOverlay(true)">Load Viewport</button>
             <button type="button" (click)="toggleRoutingDrawer()">✕</button>
           </div>
+        </div>
+        <div class="rs-trip-pills" data-testid="map-trip-direction">
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'multi_stop'"
+            (click)="setTripDirection('multi_stop')"
+          >
+            All Stops
+          </button>
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'to_school'"
+            (click)="setTripDirection('to_school')"
+          >
+            Morning → School
+          </button>
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'to_home'"
+            (click)="setTripDirection('to_home')"
+          >
+            Dismissal → Homes
+          </button>
         </div>
         @if (routing.computing() || routing.networkLoading()) {
           <p class="rs-bmssp-status">Loading real OSM roads &amp; computing BMSSP…</p>
@@ -99,7 +122,12 @@
           <ul class="rs-bmssp-list">
             @for (item of comp.assignments; track item.target.id) {
               <li>
-                <span>{{ item.target.label }}</span>
+                <span class="rs-bmssp-target">
+                  <em class="rs-stop-tag" [style.background]="stopColor(item.target.stopKind)">
+                    {{ stopLabel(item.target.stopKind) }}
+                  </em>
+                  {{ item.target.label }}
+                </span>
                 <strong>
                   @if (item.path.reachable) {
                     {{ formatDist(item.path.distanceMeters) }} · {{ formatDur(item.path.durationSeconds) }}

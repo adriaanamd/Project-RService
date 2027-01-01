@@ -308,6 +308,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  max-height: 120px;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -316,11 +318,74 @@
   li {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 6px;
     color: #1e293b;
   }
 
   strong {
     color: #0f766e;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
+}
+
+.rs-trip-pills {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 4px;
+
+  button {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 4px;
+    cursor: pointer;
+
+    &.is-active {
+      background: #205873;
+      border-color: #205873;
+      color: #ffffff;
+    }
+  }
+}
+
+.rs-bmssp-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-stop-tag {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #ffffff;
+  padding: 1px 5px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+:host ::ng-deep .rs-stop-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 9.5px;
+  font-weight: 800;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }

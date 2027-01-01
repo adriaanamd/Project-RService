@@ -35,5 +35,8 @@ describe('MapComponent (S4)', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.routingDrawerOpen()).toBe(true);
     expect(el.querySelector('[data-testid="map-bmssp-drawer"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="map-trip-direction"]')?.textContent).toContain('Dismissal');
+    fixture.componentInstance.setTripDirection('to_home');
+    expect(fixture.componentInstance.tripDirection()).toBe('to_home');
   });
 });

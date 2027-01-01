@@ -20,9 +20,15 @@ import { formatDistance, formatDuration } from '../../core/routing/bmssp/geo.uti
 import { BoundingBox } from '../../core/routing/bmssp/graph.types';
 import {
   colorForSourceIndex,
+  escapeHtml,
   renderRoadNetworkLayer,
   renderRouteAssignmentsLayer,
 } from '../../core/routing/leaflet-overlay.util';
+import {
+  colorForStopKind,
+  formatStopKindLabel,
+  TripDirection,
+} from '../../core/routing/routing-stops';
 import {
   RoutingComputation,
   RoutingPin,
@@ -46,9 +52,12 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   readonly isFullscreen = signal(false);
   readonly selectedMarker = signal<LiveLocation | null>(null);
   readonly routingDrawerOpen = signal(false);
+  readonly tripDirection = signal<TripDirection>('multi_stop');
   readonly activeComputation = signal<RoutingComputation | null>(null);
   readonly formatDist = formatDistance;
   readonly formatDur = formatDuration;
+  readonly stopLabel = formatStopKindLabel;
+  readonly stopColor = colorForStopKind;
 
   readonly locationsWithFreshness = computed(() => {
     const now = this.locationService.nowTick();
@@ -62,6 +71,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   private markerLayer: L.LayerGroup | null = null;
   private routeOverlayLayer: L.LayerGroup | null = null;
   private roadOverlayLayer: L.LayerGroup | null = null;
+  private stopOverlayLayer: L.LayerGroup | null = null;
 
   constructor() {
     effect(() => {
@@ -102,6 +112,14 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     } else if (!next) {
       this.roadOverlayLayer?.clearLayers();
       this.routeOverlayLayer?.clearLayers();
+      this.stopOverlayLayer?.clearLayers();
+    }
+  }
+
+  setTripDirection(direction: TripDirection): void {
+    this.tripDirection.set(direction);
+    if (this.routingDrawerOpen()) {
+      void this.runBmsspOverlay();
     }
   }
 
@@ -113,7 +131,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
           : await this.routing.ensureDefaultNetwork();
 
       const visible = this.locationService.visibleLocations();
-      const sources: RoutingPin[] = visible
+      const shuttles: RoutingPin[] = visible
         .filter((l) => l.role === 'driver')
         .map((l) => ({
           id: `drv-${l.userId}`,
@@ -121,47 +139,41 @@ export class MapComponent implements AfterViewInit, OnDestroy {
           initials: l.initials,
           lat: l.lat,
           lng: l.lng,
-          kind: 'source',
+          kind: 'source' as const,
+          stopKind: 'shuttle' as const,
         }));
 
-      // Fall back to RSHS III campus center as source when no driver marker is currently visible.
-      if (sources.length === 0) {
-        sources.push({
-          id: 'rshs3-campus',
-          label: 'RSHS III Campus',
-          initials: 'RS3',
-          lat: environment.rshs3Center.lat,
-          lng: environment.rshs3Center.lng,
-          kind: 'source',
-        });
-      }
-
-      const targets: RoutingPin[] = visible
+      const savedStops = this.routing.getStopsForRegion('rshs3-olongapo');
+      const liveStudentHomes = visible
         .filter((l) => l.role !== 'driver')
+        .filter(
+          (l) =>
+            !savedStops.some(
+              (s) => Math.abs(s.lat - l.lat) < 0.0002 && Math.abs(s.lng - l.lng) < 0.0002,
+            ),
+        )
         .map((l) => ({
-          id: `tgt-${l.userId}`,
-          label: l.fullName,
+          id: `stop-live-home-${l.userId}`,
+          regionId: 'rshs3-olongapo',
+          label: `${l.fullName} (Home)`,
           initials: l.initials,
+          kind: 'student_home' as const,
           lat: l.lat,
           lng: l.lng,
-          kind: 'target',
         }));
 
-      if (targets.length === 0) {
-        targets.push({
-          id: 'rshs3-target',
-          label: 'RSHS III Gate',
-          initials: 'RS3',
-          lat: environment.rshs3Center.lat,
-          lng: environment.rshs3Center.lng,
-          kind: 'target',
-        });
-      }
+      const allStops = [...savedStops, ...liveStudentHomes];
+      const { sources, targets } = this.routing.buildTripPins(
+        this.tripDirection(),
+        shuttles,
+        allStops,
+      );
 
       const comp = await this.routing.computeMultiSourceRoutes(network, sources, targets, {
         metric: 'distance',
         bound: null,
         useConstantDegree: false,
+        tripDirection: this.tripDirection(),
         recordTrace: false,
         compareWithDijkstra: true,
       });
@@ -195,6 +207,25 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       maxSegments: 1400,
     });
     renderRouteAssignmentsLayer(this.routeOverlayLayer, comp.assignments, colorMap);
+
+    if (this.stopOverlayLayer) {
+      this.stopOverlayLayer.clearLayers();
+      for (const t of comp.snappedTargets) {
+        const badge = escapeHtml(t.initials || 'ST');
+        const bg = colorForStopKind(t.stopKind);
+        const icon = L.divIcon({
+          className: 'rs-stop-host',
+          html: `<div class="rs-stop-badge" style="background:${bg}">${badge}</div>`,
+          iconSize: [28, 20],
+          iconAnchor: [14, 10],
+        });
+        L.marker([t.lat, t.lng], { icon })
+          .bindTooltip(`${escapeHtml(formatStopKindLabel(t.stopKind))}: ${escapeHtml(t.label)}`, {
+            direction: 'top',
+          })
+          .addTo(this.stopOverlayLayer);
+      }
+    }
   }
 
   private initLeafletMap(): void {
@@ -223,6 +254,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
       this.roadOverlayLayer = L.layerGroup().addTo(this.map);
       this.routeOverlayLayer = L.layerGroup().addTo(this.map);
+      this.stopOverlayLayer = L.layerGroup().addTo(this.map);
       this.markerLayer = L.layerGroup().addTo(this.map);
       this.renderLeafletMarkers(this.locationsWithFreshness());
     } catch {
