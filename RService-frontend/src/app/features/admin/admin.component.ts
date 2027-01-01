@@ -1,15 +1,40 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { UserRole } from '../../core/models/user.model';
+import { AdminUpdateUserInput, AdminUserRecord } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { AdminAuditPanelComponent } from './components/audit-panel/audit-panel.component';
+import { AdminFeedbackPanelComponent } from './components/feedback-panel/feedback-panel.component';
+import { AdminFleetPanelComponent } from './components/fleet-panel/fleet-panel.component';
+import { AdminLinksPanelComponent } from './components/links-panel/links-panel.component';
+import {
+  AdminOverviewPanelComponent,
+  AdminSectionTab,
+} from './components/overview-panel/overview-panel.component';
+import { AdminRidesPanelComponent } from './components/rides-panel/rides-panel.component';
+import {
+  AdminUserModalsComponent,
+  CreateUserFormPayload,
+} from './components/user-modals/user-modals.component';
+import { AdminUsersPanelComponent } from './components/users-panel/users-panel.component';
 
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [TitleCasePipe, DatePipe, FormsModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    AdminOverviewPanelComponent,
+    AdminUsersPanelComponent,
+    AdminFleetPanelComponent,
+    AdminRidesPanelComponent,
+    AdminLinksPanelComponent,
+    AdminFeedbackPanelComponent,
+    AdminAuditPanelComponent,
+    AdminUserModalsComponent,
+  ],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss',
 })
@@ -18,73 +43,104 @@ export class AdminComponent {
   readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
 
-  readonly activeTab = signal<'users' | 'fleet' | 'audit'>('users');
-  readonly roleFilter = signal<string>('all');
+  readonly activeTab = signal<AdminSectionTab>('overview');
+  readonly sidebarOpen = signal(false);
+  readonly globalSearch = signal('');
+  readonly modalBusy = signal(false);
 
-  // Create user modal state
+  // Modal state
   readonly showCreateModal = signal(false);
-  readonly newEmail = signal('');
-  readonly newName = signal('');
-  readonly newPassword = signal('');
-  readonly newRole = signal<UserRole>('student');
-  readonly newGrade = signal('');
-  readonly newMaxStudents = signal(7);
+  readonly editTarget = signal<AdminUserRecord | null>(null);
+  readonly deleteTarget = signal<AdminUserRecord | null>(null);
 
-  readonly drivers = computed(() =>
-    this.admin.users().filter((u) => u.role === 'driver'),
+  readonly unassignedCount = computed(
+    () => this.admin.stats().students - this.admin.stats().assignedStudents,
   );
 
-  readonly students = computed(() =>
-    this.admin.users().filter((u) => u.role === 'student'),
-  );
-
-  readonly filteredUsers = computed(() => {
-    const f = this.roleFilter();
-    return f === 'all' ? this.admin.users() : this.admin.users().filter((u) => u.role === f);
+  readonly activeSectionMeta = computed(() => {
+    const titles: Record<AdminSectionTab, { title: string; subtitle: string }> = {
+      overview: {
+        title: 'Operations Overview',
+        subtitle: 'Live fleet dispatch, occupancy gauges, and coordinator action queues',
+      },
+      users: {
+        title: 'Users & Shuttle Roster',
+        subtitle: 'Student, driver, parent, and coordinator account administration',
+      },
+      fleet: {
+        title: 'Fleet & Capacity',
+        subtitle: 'Interactive GPS map, vehicle plate registry, and seat caps',
+      },
+      rides: {
+        title: 'Ride Operations',
+        subtitle: 'Pick Up, Drop Off, and Absence transmissions across all vehicles',
+      },
+      links: {
+        title: 'Guardian Link Moderation',
+        subtitle: 'Approve or reject parent-to-student monitoring requests',
+      },
+      feedback: {
+        title: 'Service Feedback & Ratings',
+        subtitle: 'Student ride evaluations and per-driver quality averages',
+      },
+      audit: {
+        title: 'Audit Trail & Consents',
+        subtitle: 'Governance ledger and R.A. 10173 Data Privacy compliance records',
+      },
+    };
+    return titles[this.activeTab()];
   });
 
-  driverCount(driverId: string): number {
-    return this.students().filter((s) => s.driverId === driverId).length;
+  selectTab(tab: AdminSectionTab): void {
+    this.activeTab.set(tab);
+    this.sidebarOpen.set(false);
   }
 
-  async createUser(): Promise<void> {
-    if (!this.newEmail().trim() || !this.newName().trim() || !this.newPassword()) {
-      this.toast.show('Email, Full Name, and Password are required', 'error');
-      return;
+  onGlobalSearchChange(query: string): void {
+    this.globalSearch.set(query);
+    if (query.trim() && this.activeTab() === 'overview') {
+      this.activeTab.set('users');
     }
+  }
+
+  async syncNow(): Promise<void> {
+    await this.admin.refresh();
+    this.toast.show('Dashboard synchronized', 'info');
+  }
+
+  async handleCreateUser(payload: CreateUserFormPayload): Promise<void> {
+    this.modalBusy.set(true);
     try {
-      await this.admin.createUser({
-        email: this.newEmail(),
-        fullName: this.newName(),
-        password: this.newPassword(),
-        role: this.newRole(),
-        gradeSection: this.newGrade(),
-        maxStudents: this.newMaxStudents(),
-      });
-      this.newEmail.set('');
-      this.newName.set('');
-      this.newPassword.set('');
+      await this.admin.createUser(payload);
       this.showCreateModal.set(false);
     } catch (err) {
       this.toast.show(err instanceof Error ? err.message : 'Unable to create user', 'error');
+    } finally {
+      this.modalBusy.set(false);
     }
   }
 
-  async updateCapacity(driverId: string, rawVal: string): Promise<void> {
-    const val = Number(rawVal);
-    if (!Number.isFinite(val)) return;
+  async handleUpdateUser(input: AdminUpdateUserInput): Promise<void> {
+    this.modalBusy.set(true);
     try {
-      await this.admin.setDriverCapacity(driverId, val);
+      await this.admin.updateUser(input);
+      this.editTarget.set(null);
     } catch (err) {
-      this.toast.show(err instanceof Error ? err.message : 'Capacity update failed', 'error');
+      this.toast.show(err instanceof Error ? err.message : 'Unable to update user', 'error');
+    } finally {
+      this.modalBusy.set(false);
     }
   }
 
-  async assignStudent(studentId: string, driverId: string): Promise<void> {
+  async handleDeleteUser(userId: string): Promise<void> {
+    this.modalBusy.set(true);
     try {
-      await this.admin.assignStudent(studentId, driverId || null);
+      await this.admin.deleteUser(userId);
+      this.deleteTarget.set(null);
     } catch (err) {
-      this.toast.show(err instanceof Error ? err.message : 'Assignment failed', 'error');
+      this.toast.show(err instanceof Error ? err.message : 'Unable to delete user', 'error');
+    } finally {
+      this.modalBusy.set(false);
     }
   }
 }

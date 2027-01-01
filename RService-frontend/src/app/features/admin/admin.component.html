@@ -1,222 +1,292 @@
 <div class="rs-admin-shell">
-  <header class="rs-admin-topbar">
-    <div class="rs-admin-brand">
+  @if (sidebarOpen()) {
+    <div class="rs-sidebar-scrim" (click)="sidebarOpen.set(false)"></div>
+  }
+
+  <aside class="rs-admin-sidebar" [class.is-open]="sidebarOpen()" aria-label="Admin Navigation">
+    <div class="rs-sidebar-brand">
       <img src="assets/images/rservice-logo-white.png" alt="RService" />
       <div>
-        <h1>RService Coordinator Portal</h1>
-        <p>Regional Science High School III · Transport Administration</p>
+        <h1>RService</h1>
+        <span>RSHS III · Transport Admin</span>
       </div>
     </div>
 
-    <div class="rs-admin-actions">
-      <span class="rs-admin-user">{{ auth.currentUser()?.fullName }}</span>
-      <button type="button" class="rs-admin-logout" data-testid="admin-logout-btn" (click)="auth.signOut()">
-        Logout
-      </button>
-    </div>
-  </header>
-
-  <main class="rs-admin-main">
-    <section class="rs-kpi-grid" data-testid="admin-kpi-grid">
-      <div class="rs-kpi-card">
-        <span>Total Users</span>
-        <strong>{{ admin.stats().totalUsers }}</strong>
-      </div>
-      <div class="rs-kpi-card">
-        <span>Students (Assigned)</span>
-        <strong>{{ admin.stats().students }} ({{ admin.stats().assignedStudents }})</strong>
-      </div>
-      <div class="rs-kpi-card">
-        <span>Active Drivers Sharing</span>
-        <strong>{{ admin.stats().activeDriversSharing }} / {{ admin.stats().drivers }}</strong>
-      </div>
-      <div class="rs-kpi-card">
-        <span>Pending Parent Links</span>
-        <strong>{{ admin.stats().pendingParentLinks }}</strong>
-      </div>
-    </section>
-
-    <div class="rs-tab-bar">
+    <nav class="rs-sidebar-nav">
       <button
         type="button"
+        class="rs-nav-item"
+        [class.is-active]="activeTab() === 'overview'"
+        data-testid="admin-tab-overview"
+        (click)="selectTab('overview')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 13h8V3H3v10Zm0 8h8v-6H3v6Zm10 0h8V11h-8v10Zm0-18v6h8V3h-8Z" />
+        </svg>
+        <span>Overview</span>
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
         [class.is-active]="activeTab() === 'users'"
         data-testid="admin-tab-users"
-        (click)="activeTab.set('users')"
+        (click)="selectTab('users')"
       >
-        Users &amp; Assignments
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3Zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3Zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5Zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5Z" />
+        </svg>
+        <span>Users &amp; Roster</span>
+        @if (unassignedCount() > 0) {
+          <span class="rs-nav-count rs-num-tabular">{{ unassignedCount() }}</span>
+        }
       </button>
+
       <button
         type="button"
+        class="rs-nav-item"
         [class.is-active]="activeTab() === 'fleet'"
         data-testid="admin-tab-fleet"
-        (click)="activeTab.set('fleet')"
+        (click)="selectTab('fleet')"
       >
-        Fleet &amp; Capacity
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10Zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17Zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5Zm1.5-6H6V6h12v5Z" />
+        </svg>
+        <span>Fleet &amp; Capacity</span>
       </button>
+
       <button
         type="button"
+        class="rs-nav-item"
+        [class.is-active]="activeTab() === 'rides'"
+        data-testid="admin-tab-rides"
+        (click)="selectTab('rides')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M13 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-7-7V3Zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12Z" />
+        </svg>
+        <span>Ride Operations</span>
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
+        [class.is-active]="activeTab() === 'links'"
+        data-testid="admin-tab-links"
+        (click)="selectTab('links')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1ZM8 13h8v-2H8v2Zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10Z" />
+        </svg>
+        <span>Parent Links</span>
+        @if (admin.stats().pendingParentLinks > 0) {
+          <span class="rs-nav-count is-warn rs-num-tabular">
+            {{ admin.stats().pendingParentLinks }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
+        [class.is-active]="activeTab() === 'feedback'"
+        data-testid="admin-tab-feedback"
+        (click)="selectTab('feedback')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2Zm-2 12H6v-2h12v2Zm0-3H6V9h12v2Zm0-3H6V6h12v2Z" />
+        </svg>
+        <span>Service Feedback</span>
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
         [class.is-active]="activeTab() === 'audit'"
         data-testid="admin-tab-audit"
-        (click)="activeTab.set('audit')"
+        (click)="selectTab('audit')"
       >
-        Audit Logs
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8Z" />
+        </svg>
+        <span>Audit &amp; Consents</span>
+      </button>
+    </nav>
+
+    <div class="rs-sidebar-footer">
+      <div class="rs-coord-profile">
+        <strong>{{ auth.currentUser()?.fullName || 'RService Coordinator' }}</strong>
+        <span>{{ auth.currentUser()?.email || 'Administrator' }}</span>
+      </div>
+      <button
+        type="button"
+        class="rs-admin-logout"
+        data-testid="admin-logout-btn"
+        (click)="auth.signOut()"
+      >
+        Sign Out
       </button>
     </div>
+  </aside>
 
-    @if (activeTab() === 'users') {
-      <section class="rs-panel">
-        <div class="rs-panel-head">
-          <div class="rs-filter-group">
-            <label>Filter Role:</label>
-            <select [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)">
-              <option value="all">All Roles</option>
-              <option value="student">Students</option>
-              <option value="driver">Drivers</option>
-              <option value="parent">Parents</option>
-              <option value="admin">Admins</option>
-            </select>
-          </div>
+  <div class="rs-admin-workspace">
+    <header class="rs-admin-topbar">
+      <div class="rs-topbar-left">
+        <button
+          type="button"
+          class="rs-menu-toggle"
+          aria-label="Toggle navigation"
+          (click)="sidebarOpen.set(!sidebarOpen())"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18v2H3V6Zm0 5h18v2H3v-2Zm0 5h18v2H3v-2Z" />
+          </svg>
+        </button>
 
-          <button
-            type="button"
-            class="rs-btn-gradient rs-create-btn"
-            data-testid="admin-open-create-btn"
-            (click)="showCreateModal.set(true)"
-          >
-            + Create User
-          </button>
-        </div>
-
-        <div class="rs-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Email</th>
-                <th>Code / Grade</th>
-                <th>Assigned Driver</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (u of filteredUsers(); track u.id) {
-                <tr>
-                  <td><strong>{{ u.fullName }}</strong></td>
-                  <td><span class="rs-role-badge">{{ u.role | titlecase }}</span></td>
-                  <td>{{ u.email }}</td>
-                  <td>
-                    @if (u.role === 'driver') {
-                      {{ u.serviceCode }} (Cap {{ u.maxStudents }})
-                    } @else if (u.role === 'student') {
-                      {{ u.userCode }} · {{ u.gradeSection }}
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    @if (u.role === 'student') {
-                      <select
-                        [ngModel]="u.driverId ?? ''"
-                        (ngModelChange)="assignStudent(u.id, $event)"
-                      >
-                        <option value="">Unassigned</option>
-                        @for (d of drivers(); track d.id) {
-                          <option [value]="d.id">{{ d.fullName }} ({{ driverCount(d.id) }}/{{ d.maxStudents }})</option>
-                        }
-                      </select>
-                    } @else {
-                      —
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
-
-    @if (activeTab() === 'fleet') {
-      <section class="rs-panel">
-        <h2>Driver Capacity &amp; Live Fleet</h2>
-        <div class="rs-fleet-grid">
-          @for (d of drivers(); track d.id) {
-            <div class="rs-fleet-card">
-              <div>
-                <h3>{{ d.fullName }}</h3>
-                <p>Service Code: <code>{{ d.serviceCode }}</code></p>
-                <p>Plate: {{ d.plateNumber || 'Not set' }} · Body: {{ d.bodyNumber || 'Not set' }}</p>
-                <p>Assigned: {{ driverCount(d.id) }} / {{ d.maxStudents }} students</p>
-              </div>
-              <div class="rs-cap-control">
-                <label>Max Capacity</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
-                  [value]="d.maxStudents ?? 7"
-                  (change)="updateCapacity(d.id, $any($event.target).value)"
-                />
-              </div>
-            </div>
-          }
-        </div>
-      </section>
-    }
-
-    @if (activeTab() === 'audit') {
-      <section class="rs-panel">
-        <h2>Security &amp; Action Audit Trail</h2>
-        <div class="rs-table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Target</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (log of admin.auditLogs(); track log.id) {
-                <tr>
-                  <td>{{ log.createdAt | date: 'short' }}</td>
-                  <td>{{ log.actorName || log.actorId || 'System' }}</td>
-                  <td><code>{{ log.action }}</code></td>
-                  <td>{{ log.targetId || '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-    }
-  </main>
-
-  @if (showCreateModal()) {
-    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
-      <div class="rs-modal-card">
-        <h3>Create User Account</h3>
-        <select [ngModel]="newRole()" (ngModelChange)="newRole.set($event)">
-          <option value="student">Student</option>
-          <option value="driver">Driver</option>
-          <option value="parent">Parent</option>
-          <option value="admin">Admin</option>
-        </select>
-        <input type="text" placeholder="Full Name" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
-        <input type="email" placeholder="Email" [ngModel]="newEmail()" (ngModelChange)="newEmail.set($event)" />
-        <input type="password" placeholder="Password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
-        @if (newRole() === 'student') {
-          <input type="text" placeholder="Grade &amp; Section" [ngModel]="newGrade()" (ngModelChange)="newGrade.set($event)" />
-        }
-        @if (newRole() === 'driver') {
-          <input type="number" placeholder="Max Capacity (default 7)" [ngModel]="newMaxStudents()" (ngModelChange)="newMaxStudents.set($event)" />
-        }
-        <div class="rs-modal-btns">
-          <button type="button" class="rs-cancel-btn" (click)="showCreateModal.set(false)">Cancel</button>
-          <button type="button" class="rs-btn-gradient" (click)="createUser()">Create</button>
+        <div>
+          <h2>{{ activeSectionMeta().title }}</h2>
+          <p>{{ activeSectionMeta().subtitle }}</p>
         </div>
       </div>
-    </div>
-  }
+
+      <div class="rs-topbar-right">
+        <div class="rs-global-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.49-1.49-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z" />
+          </svg>
+          <input
+            type="search"
+            placeholder="Quick find user, plate, code..."
+            [ngModel]="globalSearch()"
+            (ngModelChange)="onGlobalSearchChange($event)"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="rs-sync-btn"
+          [disabled]="admin.loading()"
+          title="Synchronize telemetry and records"
+          (click)="syncNow()"
+        >
+          <svg viewBox="0 0 24 24" [class.is-spinning]="admin.loading()" aria-hidden="true">
+            <path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z" />
+          </svg>
+          <span>{{ admin.loading() ? 'Syncing' : 'Sync' }}</span>
+        </button>
+
+        @if (admin.lastSyncedAt(); as synced) {
+          <span class="rs-sync-time rs-num-tabular">
+            Updated {{ synced | date: 'shortTime' }}
+          </span>
+        }
+
+        <button
+          type="button"
+          class="rs-topbar-create"
+          data-testid="topbar-create-user"
+          (click)="showCreateModal.set(true)"
+        >
+          + New Account
+        </button>
+      </div>
+    </header>
+
+    <main class="rs-admin-main">
+      <section class="rs-kpi-grid" data-testid="admin-kpi-grid">
+        <article class="rs-kpi-card">
+          <div class="rs-kpi-label">
+            <span>Total Accounts</span>
+            <span class="rs-kpi-tag">All Roles</span>
+          </div>
+          <strong class="rs-num-tabular">{{ admin.stats().totalUsers }}</strong>
+          <small class="rs-num-tabular">
+            {{ admin.stats().students }} students · {{ admin.stats().drivers }} drivers · {{ admin.stats().parents }} parents
+          </small>
+        </article>
+
+        <article class="rs-kpi-card">
+          <div class="rs-kpi-label">
+            <span>Students Assigned</span>
+            <span class="rs-kpi-tag">Roster</span>
+          </div>
+          <strong class="rs-num-tabular">
+            {{ admin.stats().assignedStudents }} / {{ admin.stats().students }}
+          </strong>
+          <small class="rs-num-tabular">{{ unassignedCount() }} unassigned awaiting service</small>
+        </article>
+
+        <article class="rs-kpi-card">
+          <div class="rs-kpi-label">
+            <span>Active Shuttles</span>
+            <span class="rs-kpi-tag is-live">GPS Live</span>
+          </div>
+          <strong class="rs-num-tabular">
+            {{ admin.stats().activeDriversSharing }} / {{ admin.stats().drivers }}
+          </strong>
+          <small>Shuttles broadcasting coordinates</small>
+        </article>
+
+        <article class="rs-kpi-card">
+          <div class="rs-kpi-label">
+            <span>Ride Events Today</span>
+            <span class="rs-kpi-tag">Boarding</span>
+          </div>
+          <strong class="rs-num-tabular">{{ admin.stats().rideEventsToday }}</strong>
+          <small>Logged Pick Up, Drop, and Absent</small>
+        </article>
+
+        <article class="rs-kpi-card">
+          <div class="rs-kpi-label">
+            <span>Pending Parent Links</span>
+            <span class="rs-kpi-tag is-warn">Moderation</span>
+          </div>
+          <strong class="rs-num-tabular">{{ admin.stats().pendingParentLinks }}</strong>
+          <small>Guardian authorizations in queue</small>
+        </article>
+      </section>
+
+      @switch (activeTab()) {
+        @case ('overview') {
+          <app-admin-overview-panel (navigateTab)="selectTab($event)" />
+        }
+        @case ('users') {
+          <app-admin-users-panel
+            [externalSearch]="globalSearch()"
+            (openCreate)="showCreateModal.set(true)"
+            (openEdit)="editTarget.set($event)"
+            (openDelete)="deleteTarget.set($event)"
+          />
+        }
+        @case ('fleet') {
+          <app-admin-fleet-panel (openEdit)="editTarget.set($event)" />
+        }
+        @case ('rides') {
+          <app-admin-rides-panel />
+        }
+        @case ('links') {
+          <app-admin-links-panel />
+        }
+        @case ('feedback') {
+          <app-admin-feedback-panel />
+        }
+        @case ('audit') {
+          <app-admin-audit-panel />
+        }
+      }
+    </main>
+  </div>
+
+  <app-admin-user-modals
+    [showCreate]="showCreateModal()"
+    [editTarget]="editTarget()"
+    [deleteTarget]="deleteTarget()"
+    [busy]="modalBusy()"
+    (closeCreate)="showCreateModal.set(false)"
+    (submitCreate)="handleCreateUser($event)"
+    (closeEdit)="editTarget.set(null)"
+    (submitEdit)="handleUpdateUser($event)"
+    (closeDelete)="deleteTarget.set(null)"
+    (confirmDelete)="handleDeleteUser($event)"
+  />
 </div>
