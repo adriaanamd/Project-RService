@@ -77,8 +77,8 @@ export class AdminComponent {
         subtitle: 'Interactive GPS map, vehicle plate registry, and seat caps',
       },
       'route-lab': {
-        title: 'BMSSP Route Lab',
-        subtitle: 'Bounded Multi-Source Shortest Path over live OpenStreetMap world road networks',
+        title: 'Dispatch & Routes',
+        subtitle: 'Live fleet dispatch, student homes, pickup/drop-off zones, and road-network routing',
       },
       rides: {
         title: 'Ride Operations',

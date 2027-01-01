@@ -1,14 +1,14 @@
 <section class="rs-card rl-shell" data-testid="admin-route-lab-panel">
   <div class="rs-card-head">
     <div>
-      <h2>BMSSP World Road-Network Routing Lab</h2>
+      <h2>Fleet Dispatch &amp; Road Routing</h2>
       <p>
-        Bounded Multi-Source Shortest Path (Duan et al., 2025) running over live OpenStreetMap
-        road graphs inside Leaflet — click anywhere to place sources or targets.
+        Assign shuttles to student homes, pickup/drop-off zones, and campus over real OpenStreetMap
+        roads using BMSSP multi-source shortest-path routing.
       </p>
     </div>
     @if (routing.computing()) {
-      <span class="rs-badge rs-badge--driver">Computing BMSSP…</span>
+      <span class="rs-badge rs-badge--driver">Updating Routes…</span>
     }
   </div>
 
