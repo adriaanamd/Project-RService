@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../../../core/services/admin.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AdminFleetMapComponent } from '../fleet-map/fleet-map.component';
+import { AdminOverviewChartsComponent } from '../overview-charts/overview-charts.component';
 
 export type AdminSectionTab =
   | 'overview'
@@ -17,7 +18,7 @@ export type AdminSectionTab =
 @Component({
   selector: 'app-admin-overview-panel',
   standalone: true,
-  imports: [DatePipe, FormsModule, AdminFleetMapComponent],
+  imports: [DatePipe, FormsModule, AdminFleetMapComponent, AdminOverviewChartsComponent],
   templateUrl: './overview-panel.component.html',
   styleUrl: './overview-panel.component.scss',
 })
