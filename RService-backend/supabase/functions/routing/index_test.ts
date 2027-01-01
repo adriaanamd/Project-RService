@@ -4,6 +4,7 @@ import { runDijkstraBounded, verifyBmsspParity } from './bmssp/dijkstra-referenc
 import { SpatialGridIndex } from './bmssp/spatial-grid.index.ts';
 import { isValidBbox, solveBmsspOnGraph } from './index.ts';
 import { parseOverpassToRoadGraph, type OverpassResponse } from './osm/overpass-parser.ts';
+import { findProvinceForPoint, isInsideServiceArea } from './service-area.ts';
 
 const SAMPLE_OSM: OverpassResponse = {
   elements: [
@@ -89,4 +90,15 @@ Deno.test('routing Edge Function supports student homes and pickup/dropoff zones
   assertEquals(dismissal.snappedTargets[1].kind, 'dropoff_zone');
   assert(dismissal.paths.every((p) => p.reachable));
   assertEquals(dismissal.orderedTargetIndices.length, 2);
+});
+
+Deno.test('service area borders enforce Bataan, Zambales (incl. Olongapo), and Pampanga', () => {
+  assertEquals(findProvinceForPoint(14.8289, 120.3147)?.provinceGroup, 'Zambales');
+  assertEquals(findProvinceForPoint(15.327, 119.978)?.provinceGroup, 'Zambales');
+  assertEquals(findProvinceForPoint(14.676, 120.5361)?.provinceGroup, 'Bataan');
+  assertEquals(findProvinceForPoint(15.0286, 120.6898)?.provinceGroup, 'Pampanga');
+  assertEquals(findProvinceForPoint(15.145, 120.5887)?.provinceGroup, 'Pampanga');
+  assertEquals(isInsideServiceArea(14.5995, 120.9842), false); // Manila outside
+  assertEquals(isInsideServiceArea(14.8527, 120.816), false); // Bulacan outside
+  assertEquals(isInsideServiceArea(15.4865, 120.5986), false); // Tarlac outside
 });

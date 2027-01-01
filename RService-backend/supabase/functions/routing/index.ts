@@ -19,6 +19,15 @@ import { fetchOverpassRoadNetwork } from './osm/overpass-client.ts';
 import { type OverpassResponse, parseOverpassToRoadGraph } from './osm/overpass-parser.ts';
 import { WORLD_REGION_PRESETS } from './osm/world-regions.ts';
 import {
+  bboxIntersectsServiceArea,
+  clampBboxToServiceArea,
+  SERVICE_AREA_ATTRIBUTION,
+  SERVICE_AREA_BBOX,
+  SERVICE_AREA_NAME,
+  SERVICE_AREA_POLYGONS,
+  validatePointsInServiceArea,
+} from './service-area.ts';
+import {
   RSHS3_DEFAULT_STOPS,
   type RoutingStopKind,
   stopsForRegion,
@@ -219,9 +228,14 @@ async function resolveGraph(
     throw new Error('INVALID_BBOX: Provide a valid bbox or overpassPayload');
   }
 
+  const clippedBbox = clampBboxToServiceArea(body.bbox);
+  if (!clippedBbox) {
+    throw new Error('OUTSIDE_SERVICE_AREA: Bounding box must lie within Bataan, Zambales, and Pampanga');
+  }
+
   const network = await fetchOverpassRoadNetwork(
-    body.bbox,
-    body.regionLabel ?? 'World Viewport',
+    clippedBbox,
+    body.regionLabel ?? SERVICE_AREA_NAME,
   );
   return { graph: network.graph, spatialIndex: network.spatialIndex };
 }
@@ -243,7 +257,21 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
 
     if (req.method === 'GET' && subPath === '/regions') {
       return jsonResponse(
-        { regions: WORLD_REGION_PRESETS, defaultStops: RSHS3_DEFAULT_STOPS },
+        {
+          serviceArea: {
+            name: SERVICE_AREA_NAME,
+            attribution: SERVICE_AREA_ATTRIBUTION,
+            bbox: SERVICE_AREA_BBOX,
+            provinces: SERVICE_AREA_POLYGONS.map((p) => ({
+              name: p.name,
+              provinceGroup: p.provinceGroup,
+              osmRelationId: p.osmRelationId,
+              bbox: p.bbox,
+            })),
+          },
+          regions: WORLD_REGION_PRESETS,
+          defaultStops: RSHS3_DEFAULT_STOPS,
+        },
         200,
         origin,
       );
@@ -266,10 +294,18 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
       if (!isValidBbox(bbox)) {
         return jsonResponse({ error: 'Invalid bounding box parameters' }, 400, origin);
       }
-      const label = url.searchParams.get('label')?.trim() || 'World Viewport';
+      if (!bboxIntersectsServiceArea(bbox)) {
+        return jsonResponse(
+          { error: `Viewport is outside the ${SERVICE_AREA_NAME} service boundary` },
+          400,
+          origin,
+        );
+      }
+      const clipped = clampBboxToServiceArea(bbox)!;
+      const label = url.searchParams.get('label')?.trim() || SERVICE_AREA_NAME;
       const forceRefresh = url.searchParams.get('refresh') === '1';
 
-      const network = await fetchOverpassRoadNetwork(bbox, label, { forceRefresh });
+      const network = await fetchOverpassRoadNetwork(clipped, label, { forceRefresh });
       return jsonResponse(
         {
           regionLabel: network.regionLabel,
@@ -288,6 +324,20 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
       if (!isValidLatLngList(body.sources)) {
         return jsonResponse({ error: 'sources must be a non-empty array of {lat, lng}' }, 400, origin);
       }
+      if (!validatePointsInServiceArea(body.sources).valid) {
+        return jsonResponse(
+          { error: `All source coordinates must be inside ${SERVICE_AREA_NAME}` },
+          400,
+          origin,
+        );
+      }
+      if (body.targets?.length && !validatePointsInServiceArea(body.targets).valid) {
+        return jsonResponse(
+          { error: `All destination coordinates must be inside ${SERVICE_AREA_NAME}` },
+          400,
+          origin,
+        );
+      }
       const { graph, spatialIndex } = await resolveGraph(body);
       const result = solveBmsspOnGraph(graph, spatialIndex, body);
       return jsonResponse(result, 200, origin);
@@ -297,6 +347,20 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
       const body = await parseJsonBody<RouteRequestBody>(req);
       if (!isValidLatLngList(body.sources)) {
         return jsonResponse({ error: 'sources must be a non-empty array of {lat, lng}' }, 400, origin);
+      }
+      if (!validatePointsInServiceArea(body.sources).valid) {
+        return jsonResponse(
+          { error: `All source coordinates must be inside ${SERVICE_AREA_NAME}` },
+          400,
+          origin,
+        );
+      }
+      if (body.targets?.length && !validatePointsInServiceArea(body.targets).valid) {
+        return jsonResponse(
+          { error: `All destination coordinates must be inside ${SERVICE_AREA_NAME}` },
+          400,
+          origin,
+        );
       }
       const { graph, spatialIndex } = await resolveGraph(body);
       const bmsspResponse = solveBmsspOnGraph(graph, spatialIndex, body);
@@ -324,7 +388,11 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
     return jsonResponse({ error: 'Not found' }, 404, origin);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Internal server error';
-    if (message.includes('Invalid JSON') || message.startsWith('INVALID_BBOX')) {
+    if (
+      message.includes('Invalid JSON') ||
+      message.startsWith('INVALID_BBOX') ||
+      message.startsWith('OUTSIDE_SERVICE_AREA')
+    ) {
       return jsonResponse({ error: message }, 400, origin);
     }
     if (message.includes('Overpass') || message.includes('HTTP')) {
