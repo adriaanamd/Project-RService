@@ -2,6 +2,9 @@
   "name": "rservice-frontend",
   "version": "0.0.0",
   "scripts": {
+    "prestart": "node scripts/sync-env.mjs",
+    "prebuild": "node scripts/sync-env.mjs",
+    "pretest": "node scripts/sync-env.mjs",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
