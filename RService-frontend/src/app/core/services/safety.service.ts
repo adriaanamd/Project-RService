@@ -40,15 +40,16 @@ export class SafetyService implements OnDestroy {
     return buildSafetyScenarios(driverId);
   });
 
-  readonly incidents = computed<SafetyIncidentRecord[]>(() =>
-    this.api.isConfigured() ? this.remoteIncidents() : this.demoSafety.incidents(),
-  );
+  readonly incidents = computed<SafetyIncidentRecord[]>(() => {
+    const simItems = this.demoSafety.incidents().filter((i) => i.isSimulation);
+    if (!this.api.isConfigured()) {
+      return this.demoSafety.incidents();
+    }
+    return [...simItems, ...this.remoteIncidents()];
+  });
 
   readonly stats = computed<SafetyStats>(() => {
-    if (!this.api.isConfigured()) {
-      return this.demoSafety.stats();
-    }
-    const items = this.remoteIncidents();
+    const items = this.incidents();
     const todayStr = new Date().toISOString().slice(0, 10);
     const activeSosItems = items.filter(
       (i) => i.severity === 'sos' && ['sos_active', 'acknowledged', 'dispatched'].includes(i.status),
@@ -117,9 +118,10 @@ export class SafetyService implements OnDestroy {
   }
 
   getEventsForIncident(incidentId: string): SafetyIncidentEvent[] {
-    return this.api.isConfigured()
-      ? (this.remoteEventsByIncident()[incidentId] ?? [])
-      : this.demoSafety.getEventsFor(incidentId);
+    const isDemo = this.demoSafety.incidents().some((i) => i.id === incidentId);
+    return isDemo || !this.api.isConfigured()
+      ? this.demoSafety.getEventsFor(incidentId)
+      : (this.remoteEventsByIncident()[incidentId] ?? []);
   }
 
   async refreshRemoteIncidents(): Promise<void> {
@@ -133,6 +135,7 @@ export class SafetyService implements OnDestroy {
   }
 
   async loadIncidentDetail(incidentId: string): Promise<void> {
+    if (this.demoSafety.incidents().some((i) => i.id === incidentId)) return;
     if (!this.api.isConfigured() || !this.api.session()) return;
     try {
       const res = await this.api.request<{
@@ -366,7 +369,8 @@ export class SafetyService implements OnDestroy {
     note?: string,
   ): Promise<void> {
     const user = this.auth.currentUser();
-    if (!this.api.isConfigured()) {
+    const isDemo = this.demoSafety.incidents().some((i) => i.id === incidentId);
+    if (isDemo || !this.api.isConfigured()) {
       this.demoSafety.transitionIncident({
         incidentId,
         nextStatus,
