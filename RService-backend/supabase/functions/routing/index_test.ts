@@ -3,6 +3,7 @@ import { runBmssp } from './bmssp/bmssp-solver.ts';
 import { runDijkstraBounded, verifyBmsspParity } from './bmssp/dijkstra-reference.ts';
 import { SpatialGridIndex } from './bmssp/spatial-grid.index.ts';
 import { isValidBbox, solveBmsspOnGraph } from './index.ts';
+import { computeDriverRouteOptions } from './bmssp/route-options.ts';
 import { parseOverpassToRoadGraph, type OverpassResponse } from './osm/overpass-parser.ts';
 import { findProvinceForPoint, isInsideServiceArea } from './service-area.ts';
 
@@ -101,4 +102,12 @@ Deno.test('service area borders enforce Bataan, Zambales (incl. Olongapo), and P
   assertEquals(isInsideServiceArea(14.5995, 120.9842), false); // Manila outside
   assertEquals(isInsideServiceArea(14.8527, 120.816), false); // Bulacan outside
   assertEquals(isInsideServiceArea(15.4865, 120.5986), false); // Tarlac outside
+});
+
+Deno.test('computeDriverRouteOptions returns selectable multi-weight BMSSP alternatives', () => {
+  const graph = parseOverpassToRoadGraph(SAMPLE_OSM, { regionLabel: 'RSHS III Options' });
+  const optionsRes = computeDriverRouteOptions(graph, [0], 2);
+  assert(optionsRes.options.length >= 1);
+  assert(optionsRes.options[0].isRecommended);
+  assert(optionsRes.bmsspRuns >= 4);
 });

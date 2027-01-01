@@ -7,6 +7,7 @@ import {
 import { createServiceClient, requireAuthenticatedUser } from '../_shared/supabase.ts';
 import { runBmssp } from './bmssp/bmssp-solver.ts';
 import type { CostMetric, ReconstructedPath } from './bmssp/bmssp.types.ts';
+import { computeDriverRouteOptions } from './bmssp/route-options.ts';
 import {
   projectConstantDegreeDistances,
   toConstantDegreeGraph,
@@ -383,6 +384,42 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
         200,
         origin,
       );
+    }
+
+    if (req.method === 'POST' && subPath === '/alternatives') {
+      const body = await parseJsonBody<RouteRequestBody>(req);
+      if (!isValidLatLngList(body.sources) || !isValidLatLngList(body.targets)) {
+        return jsonResponse(
+          { error: 'sources and targets must be non-empty arrays of {lat, lng}' },
+          400,
+          origin,
+        );
+      }
+      if (
+        !validatePointsInServiceArea(body.sources).valid ||
+        !validatePointsInServiceArea(body.targets).valid
+      ) {
+        return jsonResponse(
+          { error: `All coordinates must be inside ${SERVICE_AREA_NAME}` },
+          400,
+          origin,
+        );
+      }
+
+      const { graph, spatialIndex } = await resolveGraph(body);
+      const sourceVertices = body.sources
+        .map((p) => spatialIndex.findNearest(p.lat, p.lng)?.vertexId)
+        .filter((v): v is number => v !== undefined);
+      const targetVertex = spatialIndex.findNearest(body.targets[0].lat, body.targets[0].lng)?.vertexId;
+      if (sourceVertices.length === 0 || targetVertex === undefined) {
+        return jsonResponse({ error: 'Unable to snap coordinates to road network' }, 400, origin);
+      }
+      const bound =
+        typeof body.bound === 'number' && Number.isFinite(body.bound) && body.bound > 0
+          ? body.bound
+          : Number.POSITIVE_INFINITY;
+      const result = computeDriverRouteOptions(graph, sourceVertices, targetVertex, { bound });
+      return jsonResponse(result, 200, origin);
     }
 
     return jsonResponse({ error: 'Not found' }, 404, origin);
