@@ -1,0 +1,177 @@
+<section class="rs-card" data-testid="admin-audit-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>Security &amp; Action Audit Trail</h2>
+      <p>Immutable governance ledger for account actions, driver assignments, and R.A. 10173 consents.</p>
+    </div>
+
+    <div class="rs-toolbar-right">
+      <div class="rs-pill-group">
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="subView() === 'audit'"
+          data-testid="audit-subview-logs"
+          (click)="subView.set('audit')"
+        >
+          Audit Events ({{ admin.auditLogs().length }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="subView() === 'consents'"
+          data-testid="audit-subview-consents"
+          (click)="subView.set('consents')"
+        >
+          Privacy &amp; Terms Consents ({{ admin.consents().length }})
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="rs-btn-outline"
+        (click)="subView() === 'audit' ? exportAuditCsv() : exportConsentsCsv()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 20h14v-2H5v2Zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1Z" />
+        </svg>
+        Export CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="rs-toolbar">
+    <div class="rs-toolbar-left">
+      @if (subView() === 'audit') {
+        <div class="rs-pill-group">
+          <button
+            type="button"
+            class="rs-pill"
+            [class.is-active]="categoryFilter() === 'all'"
+            (click)="categoryFilter.set('all')"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            class="rs-pill"
+            [class.is-active]="categoryFilter() === 'admin'"
+            (click)="categoryFilter.set('admin')"
+          >
+            Admin
+          </button>
+          <button
+            type="button"
+            class="rs-pill"
+            [class.is-active]="categoryFilter() === 'user'"
+            (click)="categoryFilter.set('user')"
+          >
+            Users
+          </button>
+          <button
+            type="button"
+            class="rs-pill"
+            [class.is-active]="categoryFilter() === 'parent'"
+            (click)="categoryFilter.set('parent')"
+          >
+            Parent Links
+          </button>
+          <button
+            type="button"
+            class="rs-pill"
+            [class.is-active]="categoryFilter() === 'system'"
+            (click)="categoryFilter.set('system')"
+          >
+            System
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="rs-toolbar-right">
+      <div class="rs-search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.49-1.49-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search actor, action, or target..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  @if (subView() === 'audit') {
+    <div class="rs-table-wrap">
+      <table class="rs-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Metadata</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of filteredLogs(); track log.id) {
+            <tr>
+              <td class="rs-num-tabular">{{ log.createdAt | date: 'short' }}</td>
+              <td><strong>{{ log.actorName || log.actorId || 'System' }}</strong></td>
+              <td><span class="rs-code-chip">{{ log.action }}</span></td>
+              <td>{{ log.targetName || log.targetId || '—' }}</td>
+              <td class="rs-meta-json">{{ log.metadata | json }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="rs-empty-state">No audit logs match your filter.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="rs-table-wrap" data-testid="admin-consents-table">
+      <table class="rs-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Consent Type</th>
+            <th>Minor Status</th>
+            <th>Guardian Name</th>
+            <th>Accepted</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of filteredConsents(); track c.id) {
+            <tr>
+              <td><strong>{{ c.userName }}</strong></td>
+              <td>
+                <span class="rs-badge" [class]="'rs-badge rs-badge--' + c.userRole">
+                  {{ c.userRole | titlecase }}
+                </span>
+              </td>
+              <td>{{ consentLabel(c.type) }}</td>
+              <td>
+                @if (c.isMinor) {
+                  <span class="rs-badge rs-badge--warning">Minor</span>
+                } @else {
+                  <span class="rs-badge rs-badge--neutral">Adult</span>
+                }
+              </td>
+              <td>{{ c.guardianName || '—' }}</td>
+              <td class="rs-num-tabular">{{ c.acceptedAt | date: 'short' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="rs-empty-state">No consent records found.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
