@@ -1,0 +1,107 @@
+<section class="rs-card" data-testid="admin-fleet-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>Driver Capacity &amp; Live Fleet</h2>
+      <p>Live shuttle telemetry, seat utilization, vehicle registration, and assigned student manifests.</p>
+    </div>
+    <span class="rs-badge rs-badge--driver rs-num-tabular">
+      {{ admin.stats().activeDriversSharing }} / {{ admin.stats().drivers }} Active on GPS
+    </span>
+  </div>
+
+  <div class="rs-fleet-layout">
+    <div class="rs-fleet-map-col">
+      <app-admin-fleet-map
+        [locations]="admin.fleetLocations()"
+        [focusedDriverId]="focusedDriverId()"
+        [heightPx]="360"
+        (driverSelected)="focusDriver($event)"
+      />
+      <p class="rs-map-caption">
+        Click any shuttle marker or vehicle card to center telemetry on the vehicle.
+      </p>
+    </div>
+
+    <div class="rs-fleet-cards">
+      @for (d of drivers(); track d.id) {
+        <article
+          class="rs-fleet-card"
+          [class.is-focused]="focusedDriverId() === d.id"
+          [attr.data-testid]="'fleet-card-' + d.id"
+          (click)="focusDriver(d.id)"
+        >
+          <div class="rs-fleet-card-top">
+            <div>
+              <h3>{{ d.fullName }}</h3>
+              <div class="rs-fleet-meta">
+                <span class="rs-code-chip">{{ d.serviceCode }}</span>
+                <span>Plate: {{ d.plateNumber || 'Not set' }}</span>
+                <span>Body: {{ d.bodyNumber || 'Not set' }}</span>
+              </div>
+            </div>
+
+            <div class="rs-fleet-top-right">
+              @if (d.isSharingLocation) {
+                <span class="rs-badge rs-badge--success">Live GPS</span>
+              } @else {
+                <span class="rs-badge rs-badge--neutral">Offline</span>
+              }
+              <button
+                type="button"
+                class="rs-btn-xs"
+                (click)="$event.stopPropagation(); openEdit.emit(d)"
+              >
+                Edit Vehicle
+              </button>
+            </div>
+          </div>
+
+          <div class="rs-occupancy-row">
+            <div class="rs-occupancy-label">
+              <span>Assigned Roster</span>
+              <strong class="rs-num-tabular">
+                {{ studentsForDriver(d.id).length }} / {{ d.maxStudents ?? 7 }} seats
+              </strong>
+            </div>
+            <div class="rs-progress-track">
+              <div
+                class="rs-progress-fill"
+                [class.is-full]="occupancyPct(d) >= 90"
+                [style.width.%]="occupancyPct(d)"
+              ></div>
+            </div>
+          </div>
+
+          <div class="rs-fleet-footer">
+            <div class="rs-roster-chips">
+              @for (s of studentsForDriver(d.id); track s.id) {
+                <span class="rs-student-chip" [class.is-absent]="s.isAbsentToday">
+                  {{ s.fullName }}
+                  @if (s.isAbsentToday) {
+                    <em>(Absent)</em>
+                  }
+                </span>
+              } @empty {
+                <span class="rs-meta-sub">No students assigned yet.</span>
+              }
+            </div>
+
+            <label class="rs-cap-control" (click)="$event.stopPropagation()">
+              <span>Max Seats</span>
+              <input
+                type="number"
+                min="1"
+                max="50"
+                [value]="d.maxStudents ?? 7"
+                [attr.data-testid]="'cap-input-' + d.id"
+                (change)="updateCapacity(d.id, $any($event.target).value)"
+              />
+            </label>
+          </div>
+        </article>
+      } @empty {
+        <div class="rs-empty-state">No drivers registered yet.</div>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,177 @@
+@use '../../styles/admin-shared';
+
+.rs-fleet-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.35fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.rs-map-caption {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #6b7680;
+}
+
+.rs-fleet-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rs-fleet-card {
+  border: 1px solid #dfe5ea;
+  border-radius: 6px;
+  padding: 15px 16px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+
+  &:hover {
+    border-color: #aebcc7;
+  }
+
+  &.is-focused {
+    border-color: var(--rs-cyan-start);
+    background: #fafdfe;
+  }
+}
+
+.rs-fleet-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--rs-deep-blue);
+  }
+}
+
+.rs-fleet-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #54616e;
+}
+
+.rs-fleet-top-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rs-occupancy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rs-occupancy-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #54616e;
+
+  strong {
+    color: var(--rs-deep-blue);
+  }
+}
+
+.rs-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #ebf0f4;
+  overflow: hidden;
+}
+
+.rs-progress-fill {
+  height: 100%;
+  background: var(--rs-cyan-start);
+  border-radius: 999px;
+  transition: width 0.2s ease;
+
+  &.is-full {
+    background: #d9822b;
+  }
+}
+
+.rs-fleet-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #eef2f5;
+}
+
+.rs-roster-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.rs-student-chip {
+  padding: 3px 8px;
+  border-radius: 3px;
+  border: 1px solid #dce3e8;
+  background: #f7f7f8;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2c3c49;
+
+  em {
+    font-style: normal;
+    color: #c23939;
+    margin-left: 3px;
+  }
+
+  &.is-absent {
+    border-color: #efcaca;
+    background: #fdf4f4;
+  }
+}
+
+.rs-cap-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #5f6c78;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  input {
+    width: 72px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #cfd8df;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rs-deep-blue);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 960px) {
+  .rs-fleet-layout {
+    grid-template-columns: 1fr;
+  }
+}
