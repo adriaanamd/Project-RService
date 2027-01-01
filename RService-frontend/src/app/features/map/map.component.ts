@@ -16,6 +16,18 @@ import { LiveLocation } from '../../core/models/location.model';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { formatFreshness } from '../../core/utils/initials.util';
+import { formatDistance, formatDuration } from '../../core/routing/bmssp/geo.util';
+import { BoundingBox } from '../../core/routing/bmssp/graph.types';
+import {
+  colorForSourceIndex,
+  renderRoadNetworkLayer,
+  renderRouteAssignmentsLayer,
+} from '../../core/routing/leaflet-overlay.util';
+import {
+  RoutingComputation,
+  RoutingPin,
+  RoutingService,
+} from '../../core/routing/routing.service';
 
 @Component({
   selector: 'app-map',
@@ -29,9 +41,14 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   readonly auth = inject(AuthService);
   readonly locationService = inject(LocationService);
+  readonly routing = inject(RoutingService);
 
   readonly isFullscreen = signal(false);
   readonly selectedMarker = signal<LiveLocation | null>(null);
+  readonly routingDrawerOpen = signal(false);
+  readonly activeComputation = signal<RoutingComputation | null>(null);
+  readonly formatDist = formatDistance;
+  readonly formatDur = formatDuration;
 
   readonly locationsWithFreshness = computed(() => {
     const now = this.locationService.nowTick();
@@ -43,6 +60,8 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   private map: L.Map | null = null;
   private markerLayer: L.LayerGroup | null = null;
+  private routeOverlayLayer: L.LayerGroup | null = null;
+  private roadOverlayLayer: L.LayerGroup | null = null;
 
   constructor() {
     effect(() => {
@@ -75,6 +94,109 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     this.map?.setView([environment.rshs3Center.lat, environment.rshs3Center.lng], 15);
   }
 
+  toggleRoutingDrawer(): void {
+    const next = !this.routingDrawerOpen();
+    this.routingDrawerOpen.set(next);
+    if (next && !this.activeComputation()) {
+      void this.runBmsspOverlay();
+    } else if (!next) {
+      this.roadOverlayLayer?.clearLayers();
+      this.routeOverlayLayer?.clearLayers();
+    }
+  }
+
+  async runBmsspOverlay(useViewport = false): Promise<void> {
+    try {
+      const network =
+        useViewport && this.map
+          ? await this.routing.loadViewport(this.currentMapBbox(), 'Live Map Viewport')
+          : await this.routing.ensureDefaultNetwork();
+
+      const visible = this.locationService.visibleLocations();
+      const sources: RoutingPin[] = visible
+        .filter((l) => l.role === 'driver')
+        .map((l) => ({
+          id: `drv-${l.userId}`,
+          label: l.fullName,
+          initials: l.initials,
+          lat: l.lat,
+          lng: l.lng,
+          kind: 'source',
+        }));
+
+      // Fall back to RSHS III campus center as source when no driver marker is currently visible.
+      if (sources.length === 0) {
+        sources.push({
+          id: 'rshs3-campus',
+          label: 'RSHS III Campus',
+          initials: 'RS3',
+          lat: environment.rshs3Center.lat,
+          lng: environment.rshs3Center.lng,
+          kind: 'source',
+        });
+      }
+
+      const targets: RoutingPin[] = visible
+        .filter((l) => l.role !== 'driver')
+        .map((l) => ({
+          id: `tgt-${l.userId}`,
+          label: l.fullName,
+          initials: l.initials,
+          lat: l.lat,
+          lng: l.lng,
+          kind: 'target',
+        }));
+
+      if (targets.length === 0) {
+        targets.push({
+          id: 'rshs3-target',
+          label: 'RSHS III Gate',
+          initials: 'RS3',
+          lat: environment.rshs3Center.lat,
+          lng: environment.rshs3Center.lng,
+          kind: 'target',
+        });
+      }
+
+      const comp = await this.routing.computeMultiSourceRoutes(network, sources, targets, {
+        metric: 'distance',
+        bound: null,
+        useConstantDegree: false,
+        recordTrace: false,
+        compareWithDijkstra: true,
+      });
+
+      this.activeComputation.set(comp);
+      this.renderBmsspOverlays(comp);
+    } catch {
+      // Keep map resilient if offline or Overpass API is unreachable.
+    }
+  }
+
+  private currentMapBbox(): BoundingBox {
+    const b = this.map!.getBounds();
+    return {
+      south: b.getSouth(),
+      west: b.getWest(),
+      north: b.getNorth(),
+      east: b.getEast(),
+    };
+  }
+
+  private renderBmsspOverlays(comp: RoutingComputation): void {
+    if (!this.roadOverlayLayer || !this.routeOverlayLayer) return;
+    const colorMap = new Map<number, string>();
+    comp.snappedSources.forEach((s, idx) => colorMap.set(s.vertexId, colorForSourceIndex(idx)));
+
+    renderRoadNetworkLayer(this.roadOverlayLayer, comp.graph, {
+      bmsspResult: comp.bmsspResult,
+      sourceColorByVertex: colorMap,
+      showVoronoi: true,
+      maxSegments: 1400,
+    });
+    renderRouteAssignmentsLayer(this.routeOverlayLayer, comp.assignments, colorMap);
+  }
+
   private initLeafletMap(): void {
     if (!this.mapContainer?.nativeElement || typeof window === 'undefined') return;
     try {
@@ -99,6 +221,8 @@ export class MapComponent implements AfterViewInit, OnDestroy {
         .bindTooltip('Regional Science High School III', { direction: 'top' })
         .addTo(this.map);
 
+      this.roadOverlayLayer = L.layerGroup().addTo(this.map);
+      this.routeOverlayLayer = L.layerGroup().addTo(this.map);
       this.markerLayer = L.layerGroup().addTo(this.map);
       this.renderLeafletMarkers(this.locationsWithFreshness());
     } catch {

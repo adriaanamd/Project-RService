@@ -26,6 +26,16 @@
       </button>
     }
 
+    <button
+      type="button"
+      class="rs-routing-toggle"
+      [class.is-open]="routingDrawerOpen()"
+      data-testid="map-bmssp-toggle"
+      (click)="toggleRoutingDrawer()"
+    >
+      BMSSP Routes
+    </button>
+
     <!-- Square white fullscreen button from Capstone Figure 9 -->
     <button
       type="button"
@@ -68,6 +78,41 @@
         </div>
       }
     </div>
+
+    @if (routingDrawerOpen()) {
+      <section class="rs-bmssp-drawer" data-testid="map-bmssp-drawer">
+        <div class="rs-bmssp-head">
+          <strong>BMSSP Road Routing</strong>
+          <div class="rs-bmssp-actions">
+            <button type="button" (click)="runBmsspOverlay(true)">Load Viewport</button>
+            <button type="button" (click)="toggleRoutingDrawer()">✕</button>
+          </div>
+        </div>
+        @if (routing.computing() || routing.networkLoading()) {
+          <p class="rs-bmssp-status">Loading real OSM roads &amp; computing BMSSP…</p>
+        } @else if (activeComputation(); as comp) {
+          <p class="rs-bmssp-status">
+            {{ comp.graph.nodeCount }} intersections ·
+            {{ comp.parity?.exactMatch ? 'Exact Dijkstra parity' : 'Computed' }} ·
+            {{ comp.executionEngine === 'edge-function' ? 'Edge Function' : 'Local' }}
+          </p>
+          <ul class="rs-bmssp-list">
+            @for (item of comp.assignments; track item.target.id) {
+              <li>
+                <span>{{ item.target.label }}</span>
+                <strong>
+                  @if (item.path.reachable) {
+                    {{ formatDist(item.path.distanceMeters) }} · {{ formatDur(item.path.durationSeconds) }}
+                  } @else {
+                    Unreachable
+                  }
+                </strong>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
 
     @if (selectedMarker(); as active) {
       <div class="rs-marker-detail" data-testid="selected-marker-card">
