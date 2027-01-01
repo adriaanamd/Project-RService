@@ -1,0 +1,130 @@
+<section class="rs-card" data-testid="admin-links-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>Guardian &amp; Student Link Moderation</h2>
+      <p>Verify parent-student pairing requests under Data Privacy guardian authorization rules.</p>
+    </div>
+    <span class="rs-badge rs-badge--warning rs-num-tabular">
+      {{ counts().pending }} Pending Review
+    </span>
+  </div>
+
+  <div class="rs-toolbar">
+    <div class="rs-toolbar-left">
+      <div class="rs-pill-group">
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="statusFilter() === 'all'"
+          (click)="statusFilter.set('all')"
+        >
+          All ({{ counts().all }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="statusFilter() === 'pending'"
+          (click)="statusFilter.set('pending')"
+        >
+          Pending ({{ counts().pending }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="statusFilter() === 'approved'"
+          (click)="statusFilter.set('approved')"
+        >
+          Approved ({{ counts().approved }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="statusFilter() === 'rejected'"
+          (click)="statusFilter.set('rejected')"
+        >
+          Rejected ({{ counts().rejected }})
+        </button>
+      </div>
+    </div>
+
+    <div class="rs-toolbar-right">
+      <div class="rs-search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.49-1.49-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search parent, student, or code..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="rs-table-wrap">
+    <table class="rs-table">
+      <thead>
+        <tr>
+          <th>Guardian / Parent</th>
+          <th>Student</th>
+          <th>Student Code</th>
+          <th>Assigned Shuttle</th>
+          <th>Status</th>
+          <th class="rs-col-actions">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (link of filteredLinks(); track link.id) {
+          <tr [attr.data-testid]="'link-row-' + link.id">
+            <td><strong>{{ link.parentName }}</strong></td>
+            <td>
+              <strong>{{ link.studentName }}</strong>
+              <span class="rs-meta-sub">{{ link.gradeSection || 'Grade unassigned' }}</span>
+            </td>
+            <td><span class="rs-code-chip">{{ link.userCode }}</span></td>
+            <td>{{ link.driverName || 'Unassigned' }}</td>
+            <td>
+              <span
+                class="rs-badge"
+                [class.rs-badge--success]="link.status === 'approved'"
+                [class.rs-badge--warning]="link.status === 'pending'"
+                [class.rs-badge--danger]="link.status === 'rejected'"
+              >
+                {{ link.status | titlecase }}
+              </span>
+            </td>
+            <td class="rs-col-actions">
+              <div class="rs-row-actions">
+                <button
+                  type="button"
+                  class="rs-btn-xs is-approve"
+                  [disabled]="link.status === 'approved'"
+                  [attr.data-testid]="'approve-link-' + link.id"
+                  (click)="respond(link.id, 'approved')"
+                >
+                  Approve
+                </button>
+                <button
+                  type="button"
+                  class="rs-btn-xs is-danger"
+                  [disabled]="link.status === 'rejected'"
+                  [attr.data-testid]="'reject-link-' + link.id"
+                  (click)="respond(link.id, 'rejected')"
+                >
+                  Reject
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="rs-empty-state">
+              No guardian link records found.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
