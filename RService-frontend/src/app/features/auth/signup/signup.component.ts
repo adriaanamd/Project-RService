@@ -5,7 +5,10 @@ import { PublicSignupRole } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { GoogleComingSoonBtnComponent } from '../../../shared/components/google-coming-soon-btn/google-coming-soon-btn.component';
-import { PrivacyConsentModalComponent } from '../../../shared/components/privacy-consent-modal/privacy-consent-modal.component';
+import {
+  LegalTab,
+  PrivacyConsentModalComponent,
+} from '../../../shared/components/privacy-consent-modal/privacy-consent-modal.component';
 
 @Component({
   selector: 'app-signup',
@@ -33,9 +36,15 @@ export class SignupComponent {
   readonly studentUserCode = signal('');
   readonly isMinor = signal(true);
   readonly guardianName = signal('');
-  readonly consentAccepted = signal(true);
-  readonly showPrivacyModal = signal(false);
+  readonly consentAccepted = signal(false);
+  readonly showLegalModal = signal(false);
+  readonly legalTab = signal<LegalTab>('terms');
   readonly errorText = signal('');
+
+  openLegal(tab: LegalTab): void {
+    this.legalTab.set(tab);
+    this.showLegalModal.set(true);
+  }
 
   get loading(): boolean {
     return this.auth.loading();
@@ -48,7 +57,7 @@ export class SignupComponent {
       return;
     }
     if (!this.consentAccepted()) {
-      this.errorText.set('Please accept the Data Privacy Act of 2012 notice.');
+      this.errorText.set('Please accept the Terms & Conditions and Data Privacy Notice.');
       return;
     }
 

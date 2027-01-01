@@ -85,6 +85,7 @@
           <input
             type="checkbox"
             name="consent"
+            data-testid="signup-consent-checkbox"
             [ngModel]="consentAccepted()"
             (ngModelChange)="consentAccepted.set($event)"
           />
@@ -93,7 +94,17 @@
             <button
               type="button"
               class="rs-inline-link"
-              (click)="showPrivacyModal.set(true)"
+              data-testid="open-terms-link"
+              (click)="openLegal('terms')"
+            >
+              Terms &amp; Conditions
+            </button>
+            and
+            <button
+              type="button"
+              class="rs-inline-link"
+              data-testid="open-privacy-link"
+              (click)="openLegal('privacy')"
             >
               Data Privacy Notice
             </button>
@@ -135,8 +146,9 @@
     </div>
 
     <app-privacy-consent-modal
-      [open]="showPrivacyModal()"
-      (closed)="showPrivacyModal.set(false)"
+      [open]="showLegalModal()"
+      [initialTab]="legalTab()"
+      (closed)="showLegalModal.set(false)"
     />
   </main>
 </div>

@@ -42,4 +42,26 @@ describe('SignupComponent (S2)', () => {
     ).map((o) => (o as HTMLOptionElement).value);
     expect(options).toEqual(['student', 'driver', 'parent']);
   });
+
+  it('requires accepting Terms & Conditions and opens Terms modal', async () => {
+    const fixture = TestBed.createComponent(SignupComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    fixture.componentInstance.email.set('new.user@rshs3.edu.ph');
+    fixture.componentInstance.fullName.set('Test Student');
+    fixture.componentInstance.password.set('Password123!');
+    await fixture.componentInstance.submit();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="signup-error"]')?.textContent).toContain(
+      'Terms & Conditions',
+    );
+
+    (el.querySelector('[data-testid="open-terms-link"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="legal-modal"]')?.textContent).toContain(
+      'Terms & Conditions of Use',
+    );
+  });
 });
