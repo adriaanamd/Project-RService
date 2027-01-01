@@ -1,0 +1,97 @@
+<section class="rs-card" data-testid="admin-feedback-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>Service Feedback &amp; Driver Ratings</h2>
+      <p>Student safety evaluations, ride comfort remarks, and driver quality scores.</p>
+    </div>
+    <span class="rs-badge rs-badge--neutral rs-num-tabular">
+      {{ admin.feedbackList().length }} Reviews Logged
+    </span>
+  </div>
+
+  <div class="rs-driver-score-grid">
+    @for (summary of driverSummaries(); track summary.driverId) {
+      <article
+        class="rs-score-card"
+        [class.is-selected]="driverFilter() === summary.driverId"
+        (click)="driverFilter.set(driverFilter() === summary.driverId ? 'all' : summary.driverId)"
+      >
+        <div class="rs-score-top">
+          <strong>{{ summary.driverName }}</strong>
+          <span class="rs-code-chip">{{ summary.serviceCode }}</span>
+        </div>
+        <div class="rs-score-bottom">
+          @if (summary.avgRating !== null) {
+            <span class="rs-score-num rs-num-tabular">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27Z" />
+              </svg>
+              {{ summary.avgRating | number: '1.1-1' }}
+            </span>
+          } @else {
+            <span class="rs-meta-sub">No ratings yet</span>
+          }
+          <span class="rs-meta-sub rs-num-tabular">{{ summary.reviewCount }} reviews</span>
+        </div>
+      </article>
+    }
+  </div>
+
+  <div class="rs-toolbar">
+    <div class="rs-toolbar-left">
+      <select
+        class="rs-select-sm"
+        aria-label="Filter feedback by driver"
+        [ngModel]="driverFilter()"
+        (ngModelChange)="driverFilter.set($event)"
+      >
+        <option value="all">All Drivers</option>
+        @for (d of drivers(); track d.id) {
+          <option [value]="d.id">{{ d.fullName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="rs-toolbar-right">
+      <div class="rs-search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.49-1.49-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z" />
+        </svg>
+        <input
+          type="search"
+          placeholder="Search student remarks..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="rs-feedback-feed">
+    @for (fb of filteredFeedback(); track fb.id) {
+      <article class="rs-feedback-item">
+        <div class="rs-fb-head">
+          <div>
+            <strong>{{ fb.studentName }}</strong>
+            <span class="rs-fb-arrow">for {{ fb.driverName }}</span>
+          </div>
+          <div class="rs-fb-right">
+            @if (fb.rating) {
+              <div class="rs-stars" [attr.aria-label]="fb.rating + ' out of 5 stars'">
+                @for (n of starSlots; track n) {
+                  <svg viewBox="0 0 24 24" [class.is-filled]="n <= fb.rating" aria-hidden="true">
+                    <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27Z" />
+                  </svg>
+                }
+              </div>
+            }
+            <span class="rs-meta-sub rs-num-tabular">{{ fb.createdAt | date: 'medium' }}</span>
+          </div>
+        </div>
+        <p class="rs-fb-comment">{{ fb.comment }}</p>
+      </article>
+    } @empty {
+      <div class="rs-empty-state">No service feedback records match this filter.</div>
+    }
+  </div>
+</section>
