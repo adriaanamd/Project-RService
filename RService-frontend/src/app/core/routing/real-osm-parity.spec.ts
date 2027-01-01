@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import rawSnapshot from '../../../../public/assets/routing/rshs3-olongapo-osm.json';
 import { runBmssp } from './bmssp/bmssp-solver';
 import { runDijkstraBounded, verifyBmsspParity } from './bmssp/dijkstra-reference';
 import { reconstructPath, summarizeVoronoiPartition } from './bmssp/path-reconstruct';
@@ -9,8 +8,7 @@ import { OverpassResponse, parseOverpassToRoadGraph } from './osm/overpass-parse
 
 describe('Real OpenStreetMap RSHS III Olongapo road network BMSSP parity', () => {
   it('achieves 100% exact parity with Dijkstra on the bundled real OSM snapshot', () => {
-    const rawPath = resolve('public/assets/routing/rshs3-olongapo-osm.json');
-    const payload = JSON.parse(readFileSync(rawPath, 'utf8')) as OverpassResponse;
+    const payload = rawSnapshot as unknown as OverpassResponse;
     const graph = parseOverpassToRoadGraph(payload, {
       regionLabel: 'RSHS III · Olongapo (Real OSM)',
       source: 'snapshot',
