@@ -35,6 +35,17 @@ All core components are pure, dependency-free TypeScript using strict CSR adjace
 - Computes true great-circle Haversine edge lengths (meters) and speed-derived travel times (seconds), preserving full polyline geometry and extracting the largest weakly connected component for reliable GPS snapping via `SpatialGridIndex`.
 - Built-in presets include **RSHS III · Olongapo**, **BGC · Metro Manila**, **Cebu City**, **Tokyo · Shibuya**, **London · West End**, and **New York · Midtown**, plus live **Load Roads Here** Overpass fetching for any Leaflet viewport worldwide.
 
+## Destinations & Trip Modes
+
+RSHS III is not the only routable destination. Both the `routing` Edge Function and Leaflet clients support typed stops across every trip direction:
+
+- **Stop categories**: `shuttle` (live driver GPS), `campus` (RSHS III gate or custom school), `student_home` (student residences & live student pins), `pickup_zone` (morning waiting bays), and `dropoff_zone` (afternoon corridor drop-off points).
+- **Trip directions**:
+  - `multi_stop` (**All Stops**): Routes active shuttles (`S`) to campus, student homes, pickup zones, and drop-off zones simultaneously.
+  - `to_school` (**Pickup → School**): Morning pickup routing from shuttles toward pickup zones, student homes, and RSHS III campus.
+  - `to_home` (**Dismissal → Homes**): Afternoon dismissal routing from RSHS III campus and shuttles directly to student homes and drop-off zones.
+- **Persistence**: Custom student homes, pickup zones, and drop-off zones clicked onto the Leaflet map persist locally in `localStorage` (`rservice_saved_routing_stops_v1`) and can be removed directly from the assignment list. Default RSHS III stops are also served from `GET /routing/stops?regionId=rshs3-olongapo`.
+
 ## Verification
 
 - **Frontend unit + fuzz + real OSM tests**: `npm --prefix RService-frontend test -- --watch=false`
