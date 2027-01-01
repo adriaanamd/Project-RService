@@ -34,3 +34,6 @@ enable_confirmations = false
 
 [realtime]
 enabled = true
+
+[functions.auth]
+verify_jwt = false
