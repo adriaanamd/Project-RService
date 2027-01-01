@@ -89,6 +89,43 @@ export interface RoadGraph {
   readonly metadata: RoadGraphMetadata;
 }
 
+export function computeEdgeWeightArray(graph: RoadGraph, metric: CostMetric): Float64Array {
+  if (metric === 'duration') return graph.durations;
+  if (metric === 'distance') return graph.distances;
+
+  const out = new Float64Array(graph.edgeCount);
+  for (let e = 0; e < graph.edgeCount; e++) {
+    const meta = graph.edgeMeta[e];
+    const hw = meta.highway;
+
+    if (metric === 'safest') {
+      // School-shuttle safety profile: favor wider collector/arterial roads and
+      // penalize narrow service alleys, living streets, and unlit shortcuts.
+      let penalty = 1.0;
+      if (hw === 'primary' || hw === 'primary_link' || hw === 'secondary' || hw === 'secondary_link') {
+        penalty = 0.88;
+      } else if (hw === 'tertiary' || hw === 'tertiary_link') {
+        penalty = 0.96;
+      } else if (hw === 'residential') {
+        penalty = 1.25;
+      } else if (hw === 'unclassified') {
+        penalty = 1.35;
+      } else if (hw === 'service' || hw === 'living_street') {
+        penalty = 1.95;
+      } else if (hw === 'motorway' || hw === 'motorway_link' || hw === 'trunk' || hw === 'trunk_link') {
+        penalty = 1.1; // Moderate penalty vs divided arterial for school vans
+      }
+      out[e] = Math.max(0.05, meta.durationSeconds * penalty);
+    } else {
+      // Balanced profile: blends ETA, fuel distance (~35 km/h equivalent), and arterial comfort.
+      const distAsSeconds = meta.distanceMeters / 9.72;
+      const alleyBump = hw === 'service' || hw === 'living_street' ? 1.35 : 1.0;
+      out[e] = Math.max(0.05, (0.55 * meta.durationSeconds + 0.45 * distAsSeconds) * alleyBump);
+    }
+  }
+  return out;
+}
+
 export function getEdgeWeights(graph: RoadGraph, metric: CostMetric): Float64Array {
-  return metric === 'duration' ? graph.durations : graph.distances;
+  return computeEdgeWeightArray(graph, metric);
 }

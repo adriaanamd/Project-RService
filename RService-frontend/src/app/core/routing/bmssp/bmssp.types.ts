@@ -35,7 +35,35 @@ export function makeBoundKey(distBound: number): BmsspKey {
   return { dist: distBound, hops: 0, vertexId: -1 };
 }
 
-export type CostMetric = 'distance' | 'duration';
+export type CostMetric = 'distance' | 'duration' | 'safest' | 'balanced';
+
+export interface RouteOptionProfile {
+  readonly id: string;
+  readonly metric: CostMetric;
+  readonly title: string;
+  readonly shortLabel: string;
+  readonly color: string;
+  readonly description: string;
+}
+
+export interface RouteOption {
+  readonly id: string;
+  readonly metric: CostMetric;
+  readonly primaryLabel: string;
+  readonly badges: readonly string[];
+  readonly viaRoad: string;
+  readonly color: string;
+  readonly sourceVertex: number;
+  readonly targetVertex: number;
+  readonly distanceMeters: number;
+  readonly durationSeconds: number;
+  readonly deltaDurationSeconds: number;
+  readonly deltaDistanceMeters: number;
+  readonly coordinates: Array<[number, number]>;
+  readonly steps: RouteStep[];
+  readonly isRecommended: boolean;
+  readonly isAlternate?: boolean;
+}
 
 export interface BmsspParameters {
   readonly n: number;
