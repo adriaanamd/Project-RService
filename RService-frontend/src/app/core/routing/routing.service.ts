@@ -1,7 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { ApiClientService } from '../services/api-client.service';
 import { runBmssp } from './bmssp/bmssp-solver';
-import { BmsspMetrics, BmsspResult, CostMetric, ReconstructedPath } from './bmssp/bmssp.types';
+import { BmsspMetrics, BmsspResult, CostMetric, ReconstructedPath, RouteOption } from './bmssp/bmssp.types';
+import {
+  computeDriverRouteOptions,
+  DriverRouteOptionsResult,
+} from './bmssp/route-options';
 import {
   projectConstantDegreeDistances,
   toConstantDegreeGraph,
@@ -422,4 +426,50 @@ export class RoutingService {
     const targets = stops.map(toTargetPin);
     return { sources, targets };
   }
+
+  /**
+   * Generates Waze / Google Maps-style selectable route alternatives by running
+   * BMSSP across Fastest ETA, Shortest Distance, Safest Main Roads, Balanced,
+   * and a penalized-corridor alternate pass (via Edge Function when configured).
+   */
+  async computeRouteOptions(
+    network: LoadedRoadNetwork,
+    sources: readonly RoutingPin[],
+    target: RoutingPin,
+    bound?: number | null,
+  ): Promise<DriverRouteOptionsResult> {
+    const numericBound =
+      typeof bound === 'number' && Number.isFinite(bound) && bound > 0
+        ? bound
+        : Number.POSITIVE_INFINITY;
+
+    if (this.api.isConfigured() && this.api.session() && network.graph.metadata.source === 'overpass') {
+      try {
+        const res = await this.api.request<DriverRouteOptionsResult>('routing/alternatives', {
+          method: 'POST',
+          body: {
+            bbox: network.graph.metadata.bbox,
+            regionLabel: network.graph.metadata.regionLabel,
+            sources: sources.map((s) => ({ lat: s.lat, lng: s.lng })),
+            targets: [{ lat: target.lat, lng: target.lng }],
+            bound: Number.isFinite(numericBound) ? numericBound : null,
+          },
+        });
+        if (res?.options?.length) return res;
+      } catch {
+        // Fall back seamlessly to local pure-TS engine if Edge Function is unavailable.
+      }
+    }
+
+    const snappedSources = this.snapPins(network, sources).map((s) => s.vertexId);
+    const snappedTarget = this.snapPins(network, [target])[0]?.vertexId;
+    if (snappedSources.length === 0 || snappedTarget === undefined) {
+      return { targetVertex: -1, recommendedOptionId: null, options: [], bmsspRuns: 0 };
+    }
+    return computeDriverRouteOptions(network.graph, snappedSources, snappedTarget, {
+      bound: numericBound,
+    });
+  }
 }
+
+export type { RouteOption, DriverRouteOptionsResult };

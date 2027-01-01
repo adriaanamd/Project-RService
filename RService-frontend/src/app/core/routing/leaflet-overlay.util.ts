@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
-import { BmsspResult, BmsspTraceEvent } from './bmssp/bmssp.types';
+import { BmsspResult, BmsspTraceEvent, RouteOption } from './bmssp/bmssp.types';
+import { formatDistance, formatDuration } from './bmssp/geo.util';
 import { RoadGraph } from './bmssp/graph.types';
 import { RoutingAssignment } from './routing.service';
 import { SERVICE_AREA_POLYGONS } from './service-area';
@@ -196,6 +197,66 @@ const PROVINCE_BORDER_COLORS: Record<string, string> = {
   Zambales: '#1d4ed8',
   Pampanga: '#b45309',
 };
+
+/**
+ * Draws clickable Waze / Google Maps-style selectable route alternatives onto a
+ * Leaflet layer group. Unselected alternates sit beneath as soft dashed paths;
+ * the active chosen route sits boldly on top with a crisp white casing halo.
+ */
+export function renderSelectableRouteAlternatives(
+  layer: L.LayerGroup,
+  options: readonly RouteOption[],
+  selectedOptionId: string | null,
+  onSelect: (optionId: string) => void,
+): void {
+  layer.clearLayers();
+  if (options.length === 0) return;
+
+  const activeId = selectedOptionId ?? options[0].id;
+  // Draw unselected alternatives first so the chosen route always stays visually on top.
+  const ordered = [
+    ...options.filter((o) => o.id !== activeId),
+    ...options.filter((o) => o.id === activeId),
+  ];
+
+  for (const opt of ordered) {
+    if (opt.coordinates.length < 2) continue;
+    const isSelected = opt.id === activeId;
+    const tooltip = `${escapeHtml(opt.badges.join(' · '))} · ${formatDuration(opt.durationSeconds)} · ${formatDistance(opt.distanceMeters)} via ${escapeHtml(opt.viaRoad)}${isSelected ? ' (Selected)' : ' — Click to select'}`;
+
+    if (isSelected) {
+      L.polyline(opt.coordinates, {
+        color: '#ffffff',
+        weight: 10,
+        opacity: 0.92,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(layer);
+
+      L.polyline(opt.coordinates, {
+        color: opt.color || '#0284c7',
+        weight: 6,
+        opacity: 0.98,
+        lineCap: 'round',
+        lineJoin: 'round',
+      })
+        .bindTooltip(tooltip, { sticky: true })
+        .addTo(layer);
+    } else {
+      const hitLine = L.polyline(opt.coordinates, {
+        color: '#64748b',
+        weight: 5,
+        opacity: 0.62,
+        dashArray: '8 6',
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).bindTooltip(tooltip, { sticky: true });
+      hitLine.on('click', () => onSelect(opt.id));
+      hitLine.addTo(layer);
+    }
+  }
+}
 
 /**
  * Draws the official OpenStreetMap administrative borders of Bataan, Zambales
