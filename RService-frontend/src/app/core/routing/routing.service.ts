@@ -19,6 +19,15 @@ import {
 } from './bmssp/path-reconstruct';
 import { LoadedRoadNetwork, RoadNetworkService } from './osm/road-network.service';
 import { DEFAULT_WORLD_REGION, WorldRegionPreset } from './osm/world-regions';
+import {
+  getDefaultStopsForRegion,
+  loadSavedCustomStops,
+  RoutingStop,
+  RoutingStopKind,
+  saveCustomStops,
+  STOP_KIND_META,
+  TripDirection,
+} from './routing-stops';
 
 export interface RoutingPin {
   readonly id: string;
@@ -26,6 +35,7 @@ export interface RoutingPin {
   readonly lat: number;
   readonly lng: number;
   readonly kind: 'source' | 'target';
+  readonly stopKind?: RoutingStopKind;
   readonly initials?: string;
 }
 
@@ -43,6 +53,7 @@ export interface RoutingRunConfig {
   readonly useConstantDegree: boolean;
   readonly recordTrace: boolean;
   readonly compareWithDijkstra: boolean;
+  readonly tripDirection?: TripDirection;
   readonly maxTraceEvents?: number;
 }
 
@@ -153,8 +164,13 @@ export class RoutingService {
             body: {
               bbox: network.graph.metadata.bbox,
               regionLabel: network.graph.metadata.regionLabel,
+              tripDirection: config.tripDirection ?? 'multi_stop',
               sources: snappedSources.map((s) => ({ lat: s.lat, lng: s.lng })),
+              sourceKinds: snappedSources.map((s) => s.stopKind ?? 'shuttle'),
+              sourceLabels: snappedSources.map((s) => s.label),
               targets: snappedTargets.map((t) => ({ lat: t.lat, lng: t.lng })),
+              targetKinds: snappedTargets.map((t) => t.stopKind ?? 'student_home'),
+              targetLabels: snappedTargets.map((t) => t.label),
               metric: config.metric,
               bound: Number.isFinite(bound) ? bound : null,
               useConstantDegree: config.useConstantDegree,
@@ -315,5 +331,75 @@ export class RoutingService {
       });
     }
     return out;
+  }
+
+  /** Loads default + persisted custom stops (campus, student homes, pickup/dropoff zones) for a region. */
+  getStopsForRegion(regionId: string): RoutingStop[] {
+    const defaults = getDefaultStopsForRegion(regionId);
+    const custom = loadSavedCustomStops().filter((s) => s.regionId === regionId);
+    return [...defaults, ...custom];
+  }
+
+  persistCustomStops(stops: readonly RoutingStop[]): void {
+    saveCustomStops(stops);
+  }
+
+  /**
+   * Builds multi-source origin/destination pin lists for morning pickup
+   * (`to_school`), afternoon dismissal (`to_home`), or all stops (`multi_stop`).
+   */
+  buildTripPins(
+    direction: TripDirection,
+    shuttles: readonly RoutingPin[],
+    stops: readonly RoutingStop[],
+  ): { sources: RoutingPin[]; targets: RoutingPin[] } {
+    const toTargetPin = (stop: RoutingStop): RoutingPin => ({
+      id: stop.id,
+      label: stop.label,
+      initials: stop.initials || STOP_KIND_META[stop.kind].badgePrefix,
+      lat: stop.lat,
+      lng: stop.lng,
+      kind: 'target',
+      stopKind: stop.kind,
+    });
+
+    const toSourcePin = (stop: RoutingStop): RoutingPin => ({
+      ...toTargetPin(stop),
+      kind: 'source',
+    });
+
+    const campusStops = stops.filter((s) => s.kind === 'campus');
+    const homeStops = stops.filter((s) => s.kind === 'student_home');
+    const pickupStops = stops.filter((s) => s.kind === 'pickup_zone');
+    const dropoffStops = stops.filter((s) => s.kind === 'dropoff_zone');
+
+    if (direction === 'to_home') {
+      const sources =
+        shuttles.length > 0
+          ? [...campusStops.map(toSourcePin), ...shuttles.map((s) => ({ ...s, stopKind: 'shuttle' as const }))]
+          : campusStops.map(toSourcePin);
+      const targets = [...homeStops, ...dropoffStops].map(toTargetPin);
+      return {
+        sources: sources.length > 0 ? sources : stops.slice(0, 1).map(toSourcePin),
+        targets,
+      };
+    }
+
+    if (direction === 'to_school') {
+      const sources =
+        shuttles.length > 0
+          ? shuttles.map((s) => ({ ...s, stopKind: 'shuttle' as const }))
+          : [...pickupStops, ...homeStops].slice(0, 2).map(toSourcePin);
+      const targets = [...pickupStops, ...homeStops, ...campusStops].map(toTargetPin);
+      return { sources, targets };
+    }
+
+    // multi_stop: all active shuttles (or campus fallback) to every stop category.
+    const sources =
+      shuttles.length > 0
+        ? shuttles.map((s) => ({ ...s, stopKind: 'shuttle' as const }))
+        : campusStops.map(toSourcePin);
+    const targets = stops.map(toTargetPin);
+    return { sources, targets };
   }
 }
