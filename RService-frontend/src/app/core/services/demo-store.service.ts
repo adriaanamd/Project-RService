@@ -1,6 +1,10 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import {
+  AdminConsentRecord,
+  AdminFeedbackRecord,
+  AdminParentLinkRecord,
   AdminStats,
+  AdminUpdateUserInput,
   AdminUserRecord,
   AuditLogEntry,
 } from '../models/admin.model';
@@ -49,6 +53,15 @@ interface StoredLocation {
   isActive: boolean;
 }
 
+interface StoredConsent {
+  id: string;
+  userId: string;
+  type: 'data_privacy' | 'minor_guardian' | 'terms';
+  isMinor: boolean;
+  guardianName?: string | null;
+  acceptedAt: string;
+}
+
 interface DemoDbState {
   users: StoredUser[];
   drivers: DriverDetails[];
@@ -59,6 +72,7 @@ interface DemoDbState {
   conversations: StoredConversation[];
   messages: ChatMessage[];
   feedback: ServiceFeedback[];
+  consents?: StoredConsent[];
   auditLogs: AuditLogEntry[];
   currentUserId: string | null;
 }
@@ -269,6 +283,40 @@ function createInitialDb(): DemoDbState {
         comment: 'The drive is fine and smooth, I was able to sleep during the drive.',
         rating: 5,
         createdAt: iso(-86400000),
+      },
+    ],
+    consents: [
+      {
+        id: 'con-1',
+        userId: student1Id,
+        type: 'minor_guardian',
+        isMinor: true,
+        guardianName: 'Elena King',
+        acceptedAt: iso(-86400000 * 15),
+      },
+      {
+        id: 'con-2',
+        userId: student1Id,
+        type: 'terms',
+        isMinor: true,
+        guardianName: 'Elena King',
+        acceptedAt: iso(-86400000 * 15),
+      },
+      {
+        id: 'con-3',
+        userId: driverId,
+        type: 'data_privacy',
+        isMinor: false,
+        guardianName: null,
+        acceptedAt: iso(-86400000 * 20),
+      },
+      {
+        id: 'con-4',
+        userId: parentId,
+        type: 'data_privacy',
+        isMinor: false,
+        guardianName: null,
+        acceptedAt: iso(-86400000 * 10),
       },
     ],
     auditLogs: [
@@ -906,14 +954,200 @@ export class DemoStoreService implements OnDestroy {
         email: u.email,
         fullName: u.fullName,
         role: u.role,
+        phone: u.phone ?? null,
         createdAt: u.createdAt,
         serviceCode: drv?.serviceCode ?? null,
         maxStudents: drv?.maxStudents ?? null,
         plateNumber: drv?.plateNumber ?? null,
         bodyNumber: drv?.bodyNumber ?? null,
+        isSharingLocation: drv?.isSharingLocation ?? stu?.isSharingLocation ?? false,
         driverId: stu?.driverId ?? null,
         gradeSection: stu?.gradeSection ?? null,
         userCode: stu?.userCode ?? null,
+        anonId: stu?.anonId ?? null,
+        isAbsentToday: stu?.isAbsentToday ?? false,
+      };
+    });
+  }
+
+  adminUpdateUser(input: AdminUpdateUserInput): void {
+    const db = this.state();
+    const target = db.users.find((u) => u.id === input.userId);
+    if (!target) throw new Error('User not found');
+
+    const nextUsers = db.users.map((u) =>
+      u.id === input.userId
+        ? {
+            ...u,
+            fullName: input.fullName?.trim() || u.fullName,
+            phone: input.phone !== undefined ? input.phone.trim() || null : u.phone,
+          }
+        : u,
+    );
+
+    const nextDrivers =
+      target.role === 'driver'
+        ? db.drivers.map((d) =>
+            d.userId === input.userId
+              ? {
+                  ...d,
+                  plateNumber:
+                    input.plateNumber !== undefined ? input.plateNumber.trim() || null : d.plateNumber,
+                  bodyNumber:
+                    input.bodyNumber !== undefined ? input.bodyNumber.trim() || null : d.bodyNumber,
+                }
+              : d,
+          )
+        : db.drivers;
+
+    const nextStudents =
+      target.role === 'student'
+        ? db.students.map((s) =>
+            s.userId === input.userId
+              ? {
+                  ...s,
+                  gradeSection:
+                    input.gradeSection !== undefined ? input.gradeSection.trim() : s.gradeSection,
+                }
+              : s,
+          )
+        : db.students;
+
+    this.commit({
+      ...db,
+      users: nextUsers,
+      drivers: nextDrivers,
+      students: nextStudents,
+      auditLogs: [
+        {
+          id: `al-${Date.now()}`,
+          actorId: db.currentUserId,
+          actorName: 'Admin',
+          action: 'admin.user_updated',
+          targetId: input.userId,
+          metadata: { fullName: input.fullName },
+          createdAt: new Date().toISOString(),
+        },
+        ...db.auditLogs,
+      ],
+    });
+  }
+
+  adminDeleteUser(userId: string): void {
+    const db = this.state();
+    if (userId === db.currentUserId) {
+      throw new Error('Cannot delete active admin account');
+    }
+    const target = db.users.find((u) => u.id === userId);
+    if (!target) throw new Error('User not found');
+
+    this.commit({
+      ...db,
+      users: db.users.filter((u) => u.id !== userId),
+      drivers: db.drivers.filter((d) => d.userId !== userId),
+      students: db.students
+        .filter((s) => s.userId !== userId)
+        .map((s) => (s.driverId === userId ? { ...s, driverId: null } : s)),
+      parentLinks: db.parentLinks.filter((pl) => pl.studentId !== userId && pl.parentId !== userId),
+      locations: db.locations.filter((l) => l.userId !== userId),
+      conversations: db.conversations
+        .filter((c) => c.driverId !== userId)
+        .map((c) => ({ ...c, memberIds: c.memberIds.filter((id) => id !== userId) })),
+      auditLogs: [
+        {
+          id: `al-${Date.now()}`,
+          actorId: db.currentUserId,
+          actorName: 'Admin',
+          action: 'admin.user_deleted',
+          targetId: userId,
+          metadata: { fullName: target.fullName, role: target.role },
+          createdAt: new Date().toISOString(),
+        },
+        ...db.auditLogs,
+      ],
+    });
+  }
+
+  adminGetParentLinks(): AdminParentLinkRecord[] {
+    const db = this.state();
+    return db.parentLinks.map((pl) => {
+      const stu = db.students.find((s) => s.userId === pl.studentId);
+      const stuUser = db.users.find((u) => u.id === pl.studentId);
+      const parUser = db.users.find((u) => u.id === pl.parentId);
+      const drvUser = stu?.driverId ? db.users.find((u) => u.id === stu.driverId) : null;
+      return {
+        id: pl.id,
+        studentId: pl.studentId,
+        studentName: stuUser?.fullName ?? 'Student',
+        gradeSection: stu?.gradeSection ?? '',
+        userCode: stu?.userCode ?? '',
+        parentId: pl.parentId,
+        parentName: parUser?.fullName ?? 'Parent',
+        driverName: drvUser?.fullName ?? null,
+        status: pl.status,
+      };
+    });
+  }
+
+  adminRespondParentLink(linkId: string, decision: 'approved' | 'rejected'): void {
+    const db = this.state();
+    const link = db.parentLinks.find((pl) => pl.id === linkId);
+    if (!link) throw new Error('Parent link request not found');
+    this.commit({
+      ...db,
+      parentLinks: db.parentLinks.map((pl) =>
+        pl.id === linkId ? { ...pl, status: decision } : pl,
+      ),
+      auditLogs: [
+        {
+          id: `al-${Date.now()}`,
+          actorId: db.currentUserId,
+          actorName: 'Admin',
+          action: `parent.link_${decision}`,
+          targetId: link.parentId,
+          metadata: { student_id: link.studentId },
+          createdAt: new Date().toISOString(),
+        },
+        ...db.auditLogs,
+      ],
+    });
+  }
+
+  adminGetRideEvents(): RideEvent[] {
+    return this.state().rideEvents;
+  }
+
+  adminGetFeedback(): AdminFeedbackRecord[] {
+    const db = this.state();
+    return db.feedback.map((f) => {
+      const drv = db.users.find((u) => u.id === f.driverId);
+      return {
+        id: f.id,
+        studentId: f.studentId,
+        studentName: f.studentName,
+        driverId: f.driverId,
+        driverName: drv?.fullName ?? 'Driver',
+        comment: f.comment,
+        rating: f.rating ?? null,
+        createdAt: f.createdAt,
+      };
+    });
+  }
+
+  adminGetConsents(): AdminConsentRecord[] {
+    const db = this.state();
+    const consents = db.consents ?? [];
+    return consents.map((c) => {
+      const usr = db.users.find((u) => u.id === c.userId);
+      return {
+        id: c.id,
+        userId: c.userId,
+        userName: usr?.fullName ?? 'User',
+        userRole: usr?.role ?? 'student',
+        type: c.type,
+        isMinor: c.isMinor,
+        guardianName: c.guardianName ?? null,
+        acceptedAt: c.acceptedAt,
       };
     });
   }
@@ -1046,7 +1280,16 @@ export class DemoStoreService implements OnDestroy {
   }
 
   getAuditLogs(): AuditLogEntry[] {
-    return this.state().auditLogs;
+    const db = this.state();
+    return db.auditLogs.map((log) => {
+      const actor = log.actorId ? db.users.find((u) => u.id === log.actorId) : null;
+      const target = log.targetId ? db.users.find((u) => u.id === log.targetId) : null;
+      return {
+        ...log,
+        actorName: log.actorName || actor?.fullName || 'System',
+        targetName: target?.fullName ?? undefined,
+      };
+    });
   }
 
   private hydrateParentLink(db: DemoDbState, pl: StoredParentLink): ParentLinkView {
