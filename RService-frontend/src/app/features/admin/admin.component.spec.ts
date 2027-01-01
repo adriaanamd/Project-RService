@@ -21,9 +21,12 @@ describe('AdminComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    // Overview default view
+    // Overview default view + analytics graphs
     expect(el.querySelector('[data-testid="admin-kpi-grid"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="admin-overview-panel"]')).toBeTruthy();
+    expect(el.querySelector('[data-testid="admin-overview-charts"]')).toBeTruthy();
+    expect(el.textContent).toContain('Account Composition');
+    expect(el.textContent).toContain('Boarding Operations');
     expect(el.textContent).toContain('Juan Dela Cruz');
 
     // Users & Roster

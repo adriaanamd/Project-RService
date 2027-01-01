@@ -363,6 +363,8 @@
   border-radius: 3px;
   background: #eef2f5;
   color: #425260;
+  white-space: nowrap;
+  flex-shrink: 0;
 
   &.is-live {
     background: #e6f7ee;
