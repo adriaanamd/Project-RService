@@ -112,5 +112,34 @@
         <button type="button" class="rs-close-detail" (click)="selectedMarker.set(null)">✕</button>
       </div>
     }
+
+    @if (isParent()) {
+      <app-parent-safety-banner [incident]="parentActiveIncident()" />
+    }
+
+    @if (showSafetyHud()) {
+      <app-safety-sos-hud
+        [occupantTotal]="safetyService.driverManifest().total"
+        [brakingWarning]="safetyService.activeBrakingWarning()"
+        (sosTriggered)="onManualSosTriggered()"
+        (openManifest)="manifestSheetOpen.set(true)"
+        (dismissBraking)="safetyService.activeBrakingWarning.set(null)"
+      />
+    }
   </div>
+
+  <app-safety-checkin-modal
+    [open]="safetyService.activeCheckinIncidentId() !== null"
+    [secondsLeft]="safetyService.checkinSecondsLeft()"
+    (confirmSafe)="onCheckinSafe()"
+    (sendSosNow)="onCheckinSosNow()"
+  />
+
+  <app-quick-manifest-sheet
+    [open]="manifestSheetOpen()"
+    [students]="safetyService.driverManifest().students"
+    [teachers]="safetyService.driverManifest().teachers"
+    (close)="manifestSheetOpen.set(false)"
+    (save)="onSaveManifest($event)"
+  />
 </div>

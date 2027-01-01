@@ -17,6 +17,7 @@ import { RideEventType } from '../../core/models/ride.model';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { RideService } from '../../core/services/ride.service';
+import { SafetyService } from '../../core/services/safety.service';
 import { formatFreshness } from '../../core/utils/initials.util';
 import { BoundingBox } from '../../core/routing/bmssp/graph.types';
 import {
@@ -41,11 +42,22 @@ import {
   RoutingService,
 } from '../../core/routing/routing.service';
 import { DriverRouteSheetComponent } from './driver-route-sheet/driver-route-sheet.component';
+import { ParentSafetyBannerComponent } from './parent-safety-banner/parent-safety-banner.component';
+import { QuickManifestSheetComponent } from './quick-manifest-sheet/quick-manifest-sheet.component';
+import { SafetyCheckinModalComponent } from './safety-checkin-modal/safety-checkin-modal.component';
+import { SafetySosHudComponent } from './safety-sos-hud/safety-sos-hud.component';
 
 @Component({
   selector: 'app-map',
   standalone: true,
-  imports: [RouterLink, DriverRouteSheetComponent],
+  imports: [
+    RouterLink,
+    DriverRouteSheetComponent,
+    SafetySosHudComponent,
+    SafetyCheckinModalComponent,
+    QuickManifestSheetComponent,
+    ParentSafetyBannerComponent,
+  ],
   templateUrl: './map.component.html',
   styleUrl: './map.component.scss',
 })
@@ -55,9 +67,24 @@ export class MapComponent implements AfterViewInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly locationService = inject(LocationService);
   readonly rideService = inject(RideService);
+  readonly safetyService = inject(SafetyService);
   readonly routing = inject(RoutingService);
 
   readonly isDriver = computed(() => this.auth.currentUser()?.role === 'driver');
+  readonly isParent = computed(() => this.auth.currentUser()?.role === 'parent');
+  readonly showSafetyHud = computed(() => {
+    const role = this.auth.currentUser()?.role;
+    return role === 'driver' || role === 'student';
+  });
+  readonly manifestSheetOpen = signal(false);
+  readonly parentActiveIncident = computed(() => {
+    if (!this.isParent()) return null;
+    return (
+      this.safetyService
+        .incidents()
+        .find((i) => ['sos_active', 'acknowledged', 'dispatched'].includes(i.status)) ?? null
+    );
+  });
   readonly isFullscreen = signal(false);
   readonly selectedMarker = signal<LiveLocation | null>(null);
   readonly routingDrawerOpen = signal(false);
@@ -117,6 +144,24 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   async toggleSharing(): Promise<void> {
     await this.locationService.toggleSharing(!this.locationService.isSharing());
+  }
+
+  async onManualSosTriggered(): Promise<void> {
+    await this.safetyService.triggerManualSos('Manual SOS activated from shuttle map');
+  }
+
+  async onCheckinSafe(): Promise<void> {
+    const id = this.safetyService.activeCheckinIncidentId();
+    if (id) await this.safetyService.respondToCheckin(id, 'safe');
+  }
+
+  async onCheckinSosNow(): Promise<void> {
+    const id = this.safetyService.activeCheckinIncidentId();
+    if (id) await this.safetyService.respondToCheckin(id, 'need_help');
+  }
+
+  async onSaveManifest(payload: { teachers: number; students: number }): Promise<void> {
+    await this.safetyService.updateManifest(payload.teachers, payload.students);
   }
 
   centerOnRshs(): void {
