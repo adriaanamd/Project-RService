@@ -11,6 +11,7 @@ import { AdminOverviewChartsComponent } from '../overview-charts/overview-charts
 
 export type AdminSectionTab =
   | 'overview'
+  | 'safety'
   | 'users'
   | 'fleet'
   | 'route-lab'

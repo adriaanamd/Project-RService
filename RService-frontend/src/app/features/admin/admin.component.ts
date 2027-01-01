@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminUpdateUserInput, AdminUserRecord } from '../../core/models/admin.model';
 import { AdminService } from '../../core/services/admin.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SafetyService } from '../../core/services/safety.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { AdminAuditPanelComponent } from './components/audit-panel/audit-panel.component';
@@ -16,6 +17,8 @@ import {
   AdminSectionTab,
 } from './components/overview-panel/overview-panel.component';
 import { AdminRidesPanelComponent } from './components/rides-panel/rides-panel.component';
+import { AdminSafetyIncidentsPanelComponent } from './components/safety/safety-incidents-panel.component';
+import { SosAlertBannerComponent } from './components/safety/sos-alert-banner.component';
 import {
   AdminUserModalsComponent,
   CreateUserFormPayload,
@@ -34,6 +37,8 @@ import { AdminUsersPanelComponent } from './components/users-panel/users-panel.c
     AdminFleetPanelComponent,
     AdminRouteLabPanelComponent,
     AdminRidesPanelComponent,
+    AdminSafetyIncidentsPanelComponent,
+    SosAlertBannerComponent,
     AdminLinksPanelComponent,
     AdminFeedbackPanelComponent,
     AdminAuditPanelComponent,
@@ -45,6 +50,7 @@ import { AdminUsersPanelComponent } from './components/users-panel/users-panel.c
 export class AdminComponent {
   readonly admin = inject(AdminService);
   readonly auth = inject(AuthService);
+  readonly safety = inject(SafetyService);
   private readonly toast = inject(ToastService);
 
   readonly activeTab = signal<AdminSectionTab>('overview');
@@ -67,6 +73,10 @@ export class AdminComponent {
       overview: {
         title: 'Operations Overview',
         subtitle: 'Live fleet dispatch, occupancy gauges, and coordinator action queues',
+      },
+      safety: {
+        title: 'Safety & Incident Tracking',
+        subtitle: 'Platform-agnostic heuristic alerts, warning-only braking guardrails, and SOS command center',
       },
       users: {
         title: 'Users & Shuttle Roster',
@@ -156,5 +166,13 @@ export class AdminComponent {
   async confirmSignOut(): Promise<void> {
     this.showLogoutConfirm.set(false);
     await this.auth.signOut();
+  }
+
+  async acknowledgeSosFromBanner(incidentId: string): Promise<void> {
+    await this.safety.transitionIncident(incidentId, 'acknowledged', 'Acknowledged from global SOS banner');
+  }
+
+  openSafetyFromBanner(): void {
+    this.selectTab('safety');
   }
 }

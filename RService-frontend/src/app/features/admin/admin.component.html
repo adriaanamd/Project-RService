@@ -29,6 +29,24 @@
       <button
         type="button"
         class="rs-nav-item"
+        [class.is-active]="activeTab() === 'safety'"
+        data-testid="admin-tab-safety"
+        (click)="selectTab('safety')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M1 21h22L12 2 1 21Zm12-3h-2v-2h2v2Zm0-4h-2v-4h2v4Z" />
+        </svg>
+        <span>Safety &amp; SOS</span>
+        @if (safety.stats().activeSos > 0) {
+          <span class="rs-nav-count is-danger rs-num-tabular">{{ safety.stats().activeSos }}</span>
+        } @else if (safety.stats().activeWarnings > 0) {
+          <span class="rs-nav-count is-warn rs-num-tabular">{{ safety.stats().activeWarnings }}</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
         [class.is-active]="activeTab() === 'users'"
         data-testid="admin-tab-users"
         (click)="selectTab('users')"
@@ -206,6 +224,12 @@
     </header>
 
     <main class="rs-admin-main">
+      <app-sos-alert-banner
+        [incidents]="safety.unacknowledgedSosIncidents()"
+        (acknowledge)="acknowledgeSosFromBanner($event)"
+        (openIncident)="openSafetyFromBanner()"
+      />
+
       <section class="rs-kpi-grid" data-testid="admin-kpi-grid">
         <article class="rs-kpi-card">
           <div class="rs-kpi-label">
@@ -264,6 +288,9 @@
       @switch (activeTab()) {
         @case ('overview') {
           <app-admin-overview-panel (navigateTab)="selectTab($event)" />
+        }
+        @case ('safety') {
+          <app-admin-safety-panel />
         }
         @case ('users') {
           <app-admin-users-panel

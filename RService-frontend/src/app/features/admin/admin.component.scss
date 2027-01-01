@@ -115,6 +115,11 @@
     background: var(--rs-accent-yellow);
     color: #1c242b;
   }
+
+  &.is-danger {
+    background: #d32f2f;
+    color: #ffffff;
+  }
 }
 
 .rs-sidebar-footer {
