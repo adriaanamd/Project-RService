@@ -1,5 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { RideEventType } from '../../../core/models/ride.model';
+import { RouteOption } from '../../../core/routing/bmssp/bmssp.types';
 import { formatDistance, formatDuration } from '../../../core/routing/bmssp/geo.util';
 import {
   colorForStopKind,
@@ -18,11 +19,14 @@ export class DriverRouteSheetComponent {
   readonly isDriver = input(false);
   readonly tripDirection = input<TripDirection>('to_school');
   readonly computation = input<RoutingComputation | null>(null);
+  readonly routeOptions = input<readonly RouteOption[]>([]);
+  readonly selectedRouteOptionId = input<string | null>(null);
   readonly loading = input(false);
   readonly absentNames = input<readonly string[]>([]);
   readonly completedIds = input<ReadonlySet<string>>(new Set<string>());
 
   readonly tripDirectionChange = output<TripDirection>();
+  readonly selectRouteOption = output<string>();
   readonly refreshViewport = output<void>();
   readonly closeSheet = output<void>();
   readonly markBoarding = output<{
@@ -62,7 +66,21 @@ export class DriverRouteSheetComponent {
     );
   });
 
+  readonly activeOption = computed<RouteOption | null>(() => {
+    const opts = this.routeOptions();
+    if (opts.length === 0) return null;
+    const sel = this.selectedRouteOptionId();
+    return opts.find((o) => o.id === sel) ?? opts[0];
+  });
+
   readonly nextTurnSummary = computed<string>(() => {
+    const activeOpt = this.activeOption();
+    if (activeOpt && activeOpt.steps.length > 0) {
+      return activeOpt.steps
+        .slice(0, 2)
+        .map((s) => s.roadName)
+        .join(' → ');
+    }
     const next = this.nextStop();
     if (!next || next.path.steps.length === 0) return '';
     return next.path.steps
@@ -70,6 +88,12 @@ export class DriverRouteSheetComponent {
       .map((s) => s.roadName)
       .join(' → ');
   });
+
+  formatDelta(option: RouteOption): string {
+    if (option.isRecommended && option.deltaDurationSeconds < 1) return 'Fastest';
+    const dSec = Math.round(option.deltaDurationSeconds);
+    return dSec <= 0 ? 'Same ETA' : `+${formatDuration(dSec)}`;
+  }
 
   isCompleted(item: RoutingAssignment): boolean {
     return item.target.studentId ? this.completedIds().has(item.target.studentId) : false;

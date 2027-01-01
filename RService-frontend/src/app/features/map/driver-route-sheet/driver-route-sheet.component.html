@@ -59,10 +59,41 @@
           }
         </div>
         <div class="dr-next-eta">
-          <strong>{{ formatDur(next.path.durationSeconds) }}</strong>
-          <span>{{ formatDist(next.path.distanceMeters) }}</span>
+          @if (activeOption(); as chosen) {
+            <strong>{{ formatDur(chosen.durationSeconds) }}</strong>
+            <span>{{ formatDist(chosen.distanceMeters) }}</span>
+          } @else {
+            <strong>{{ formatDur(next.path.durationSeconds) }}</strong>
+            <span>{{ formatDist(next.path.distanceMeters) }}</span>
+          }
         </div>
       </div>
+
+      @if (routeOptions().length > 0) {
+        <div class="dr-options-row" role="radiogroup" aria-label="Choose route" data-testid="driver-route-options">
+          @for (opt of routeOptions(); track opt.id) {
+            <button
+              type="button"
+              class="dr-opt-card"
+              [class.is-selected]="activeOption()?.id === opt.id"
+              [attr.data-testid]="'route-option-' + opt.id"
+              (click)="selectRouteOption.emit(opt.id)"
+            >
+              <div class="dr-opt-top">
+                <span class="dr-opt-badge" [style.background]="opt.color">
+                  {{ opt.badges.join(' · ') }}
+                </span>
+                <span class="dr-opt-delta">{{ formatDelta(opt) }}</span>
+              </div>
+              <div class="dr-opt-mid">
+                <strong>{{ formatDur(opt.durationSeconds) }}</strong>
+                <span>{{ formatDist(opt.distanceMeters) }}</span>
+              </div>
+              <span class="dr-opt-via">via {{ opt.viaRoad }}</span>
+            </button>
+          }
+        </div>
+      }
 
       @if (isDriver() && next.target.studentId) {
         <div class="dr-quick-actions">

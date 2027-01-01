@@ -119,4 +119,57 @@ describe('DriverRouteSheetComponent', () => {
     expect(emitted?.studentId).toBe('u-student-1');
     expect(emitted?.type).toBe('pickup');
   });
+
+  it('renders selectable Waze-style route options and emits driver choice', () => {
+    const fixture = TestBed.createComponent(DriverRouteSheetComponent);
+    fixture.componentRef.setInput('isDriver', true);
+    fixture.componentRef.setInput('computation', mockComputation());
+    fixture.componentRef.setInput('routeOptions', [
+      {
+        id: 'fastest',
+        metric: 'duration',
+        primaryLabel: 'Fastest',
+        badges: ['Fastest'],
+        viaRoad: 'Rizal Highway',
+        color: '#0284c7',
+        sourceVertex: 0,
+        targetVertex: 1,
+        distanceMeters: 1200,
+        durationSeconds: 70,
+        deltaDurationSeconds: 0,
+        deltaDistanceMeters: 300,
+        coordinates: [[14.8289, 120.3147], [14.8264, 120.3095]],
+        steps: [],
+        isRecommended: true,
+      },
+      {
+        id: 'shortest',
+        metric: 'distance',
+        primaryLabel: 'Shortest',
+        badges: ['Shortest'],
+        viaRoad: 'Kalayaan Avenue',
+        color: '#0f766e',
+        sourceVertex: 0,
+        targetVertex: 1,
+        distanceMeters: 900,
+        durationSeconds: 105,
+        deltaDurationSeconds: 35,
+        deltaDistanceMeters: 0,
+        coordinates: [[14.8289, 120.3147], [14.8264, 120.3095]],
+        steps: [],
+        isRecommended: false,
+      },
+    ]);
+    fixture.componentRef.setInput('selectedRouteOptionId', 'fastest');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="driver-route-options"]')?.textContent).toContain('Rizal Highway');
+    expect(el.querySelector('[data-testid="driver-route-options"]')?.textContent).toContain('Kalayaan Avenue');
+
+    let picked: string | undefined;
+    fixture.componentInstance.selectRouteOption.subscribe((id) => (picked = id));
+    (el.querySelector('[data-testid="route-option-shortest"]') as HTMLButtonElement).click();
+    expect(picked).toBe('shortest');
+  });
 });
