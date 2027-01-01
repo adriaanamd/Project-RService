@@ -187,9 +187,9 @@ describe('Heuristics-Based Safety Agent', () => {
     const start = Date.parse('2027-01-01T08:00:00.000Z');
     const bareGps: TelemetrySample[] = [
       { userId: 'd', role: 'driver', lat: 14.9000, lng: 120.4550, recordedAt: new Date(start).toISOString() },
-      { userId: 'd', role: 'driver', lat: 14.9004, lng: 120.4553, recordedAt: new Date(start + 2000).toISOString() },
-      { userId: 'd', role: 'driver', lat: 14.9009, lng: 120.4557, recordedAt: new Date(start + 4000).toISOString() },
-      { userId: 'd', role: 'driver', lat: 14.9012, lng: 120.4561, recordedAt: new Date(start + 6000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 14.9003, lng: 120.45524, recordedAt: new Date(start + 2000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 14.9006, lng: 120.45548, recordedAt: new Date(start + 4000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 14.9009, lng: 120.45572, recordedAt: new Date(start + 6000).toISOString() },
     ];
     const decision = evaluateSafetyTelemetry({
       driverId: 'd',
