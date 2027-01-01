@@ -48,7 +48,7 @@ export async function handleSyncRequest(req: Request): Promise<Response> {
 
     const since = new URL(req.url).searchParams.get('since');
 
-    const [locRes, msgRes, rideRes, linkRes] = await Promise.all([
+    const [locRes, msgRes, rideRes, linkRes, incidentRes, alertRes] = await Promise.all([
       userClient
         .from('locations')
         .select('updated_at')
@@ -69,6 +69,16 @@ export async function handleSyncRequest(req: Request): Promise<Response> {
         .select('updated_at')
         .order('updated_at', { ascending: false })
         .limit(1),
+      userClient
+        .from('safety_incidents')
+        .select('updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1),
+      userClient
+        .from('safety_alerts')
+        .select('created_at')
+        .order('created_at', { ascending: false })
+        .limit(1),
     ]);
 
     const latestAt = pickLatestTimestamp([
@@ -76,6 +86,8 @@ export async function handleSyncRequest(req: Request): Promise<Response> {
       msgRes.data?.[0]?.created_at as string | undefined,
       rideRes.data?.[0]?.created_at as string | undefined,
       linkRes.data?.[0]?.updated_at as string | undefined,
+      incidentRes.data?.[0]?.updated_at as string | undefined,
+      alertRes.data?.[0]?.created_at as string | undefined,
     ]);
 
     return jsonResponse(

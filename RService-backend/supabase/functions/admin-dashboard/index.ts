@@ -84,6 +84,7 @@ export async function handleAdminDashboardRequest(req: Request): Promise<Respons
     if (req.method === 'GET' && (subPath === '/' || subPath === '')) {
       const [
         { data: statsData },
+        { data: safetyStatsData },
         { data: usersData },
         { data: linksData },
         { data: ridesData },
@@ -94,6 +95,7 @@ export async function handleAdminDashboardRequest(req: Request): Promise<Respons
         authUsersRes,
       ] = await Promise.all([
         userClient.rpc('admin_stats'),
+        userClient.rpc('admin_safety_stats'),
         userClient
           .from('profiles')
           .select(
@@ -243,9 +245,20 @@ export async function handleAdminDashboardRequest(req: Request): Promise<Respons
         };
       });
 
+      const sf = (safetyStatsData as Record<string, number> | null) ?? {};
+      const safetyStats = {
+        activeSos: sf['active_sos'] ?? 0,
+        unacknowledgedSos: sf['unacknowledged_sos'] ?? 0,
+        activeWarnings: sf['active_warnings'] ?? 0,
+        pendingCheckins: sf['pending_checkins'] ?? 0,
+        resolvedToday: sf['resolved_today'] ?? 0,
+        occupantsAtRisk: sf['occupants_at_risk'] ?? 0,
+      };
+
       return jsonResponse(
         {
           stats,
+          safetyStats,
           users,
           parentLinks,
           rideEvents,
