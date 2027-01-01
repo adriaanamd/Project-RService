@@ -2,6 +2,7 @@ import * as L from 'leaflet';
 import { BmsspResult, BmsspTraceEvent } from './bmssp/bmssp.types';
 import { RoadGraph } from './bmssp/graph.types';
 import { RoutingAssignment } from './routing.service';
+import { SERVICE_AREA_POLYGONS } from './service-area';
 
 export const VORONOI_PALETTE: readonly string[] = [
   '#0f766e', // RService teal
@@ -175,7 +176,7 @@ export function renderTraceEventLayer(
     }).addTo(layer);
   }
 
-  if (event.pivots?.length) {
+    if (event.pivots?.length) {
     for (const p of event.pivots.slice(0, 80)) {
       if (p < 0 || p >= graph.nodeCount) continue;
       L.circleMarker([graph.lats[p], graph.lngs[p]], {
@@ -186,6 +187,44 @@ export function renderTraceEventLayer(
         fillOpacity: 0.95,
         interactive: false,
       }).addTo(layer);
+    }
+  }
+}
+
+const PROVINCE_BORDER_COLORS: Record<string, string> = {
+  Bataan: '#0f766e',
+  Zambales: '#1d4ed8',
+  Pampanga: '#b45309',
+};
+
+/**
+ * Draws the official OpenStreetMap administrative borders of Bataan, Zambales
+ * (including the Olongapo HUC enclave), and Pampanga onto a Leaflet layer group.
+ */
+export function renderServiceAreaBorders(layer: L.LayerGroup): void {
+  layer.clearLayers();
+  for (const poly of SERVICE_AREA_POLYGONS) {
+    const color = PROVINCE_BORDER_COLORS[poly.provinceGroup] ?? '#205873';
+    for (const ring of poly.rings) {
+      L.polygon(
+        ring.map(([lat, lng]) => [lat, lng] as [number, number]),
+        {
+          color,
+          weight: poly.name === 'Olongapo' ? 1.8 : 2.4,
+          opacity: 0.85,
+          dashArray: poly.name === 'Olongapo' ? '4 4' : '8 5',
+          fillColor: color,
+          fillOpacity: 0.03,
+          interactive: false,
+        },
+      )
+        .bindTooltip(
+          poly.name === 'Olongapo'
+            ? 'Olongapo City (Zambales area)'
+            : `${poly.name} Province`,
+          { sticky: true },
+        )
+        .addTo(layer);
     }
   }
 }

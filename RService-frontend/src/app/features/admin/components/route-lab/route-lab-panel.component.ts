@@ -20,8 +20,14 @@ import {
   renderPivotsLayer,
   renderRoadNetworkLayer,
   renderRouteAssignmentsLayer,
+  renderServiceAreaBorders,
   renderTraceEventLayer,
 } from '../../../../core/routing/leaflet-overlay.util';
+import {
+  isInsideServiceArea,
+  SERVICE_AREA_MAP_BOUNDS,
+  SERVICE_AREA_NAME,
+} from '../../../../core/routing/service-area';
 import { LoadedRoadNetwork } from '../../../../core/routing/osm/road-network.service';
 import {
   DEFAULT_WORLD_REGION,
@@ -390,12 +396,18 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
       this.map = L.map(this.labMapEl.nativeElement, {
         center: [center.lat, center.lng],
         zoom: this.activeRegion().zoom,
+        minZoom: 9,
+        maxBounds: SERVICE_AREA_MAP_BOUNDS,
+        maxBoundsViscosity: 0.9,
       });
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(this.map);
+
+      const borderLayer = L.layerGroup().addTo(this.map);
+      renderServiceAreaBorders(borderLayer);
 
       this.roadLayer = L.layerGroup().addTo(this.map);
       this.routeLayer = L.layerGroup().addTo(this.map);
@@ -406,6 +418,13 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
       this.map.on('click', (ev: L.LeafletMouseEvent) => {
         const mode = this.pickMode();
         if (mode === 'none') return;
+        if (!isInsideServiceArea(ev.latlng.lat, ev.latlng.lng)) {
+          this.toast.show(
+            `Stops must be inside ${SERVICE_AREA_NAME}.`,
+            'warning',
+          );
+          return;
+        }
         const seq = this.customSeq++;
         if (mode === 'source') {
           this.sources.update((list) => [

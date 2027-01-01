@@ -14,6 +14,8 @@ import { environment } from '../../../../../environments/environment';
 import { LiveLocation } from '../../../../core/models/location.model';
 import { LocationService } from '../../../../core/services/location.service';
 import { formatFreshness } from '../../../../core/utils/initials.util';
+import { renderServiceAreaBorders } from '../../../../core/routing/leaflet-overlay.util';
+import { SERVICE_AREA_MAP_BOUNDS } from '../../../../core/routing/service-area';
 
 @Component({
   selector: 'app-admin-fleet-map',
@@ -85,6 +87,9 @@ export class AdminFleetMapComponent implements AfterViewInit, OnDestroy {
       this.map = L.map(this.mapEl.nativeElement, {
         center: [environment.rshs3Center.lat, environment.rshs3Center.lng],
         zoom: 14,
+        minZoom: 9,
+        maxBounds: SERVICE_AREA_MAP_BOUNDS,
+        maxBoundsViscosity: 0.9,
         zoomControl: false,
       });
 
@@ -92,6 +97,9 @@ export class AdminFleetMapComponent implements AfterViewInit, OnDestroy {
         attribution: '&copy; OpenStreetMap',
         maxZoom: 19,
       }).addTo(this.map);
+
+      const borderLayer = L.layerGroup().addTo(this.map);
+      renderServiceAreaBorders(borderLayer);
 
       L.circleMarker([environment.rshs3Center.lat, environment.rshs3Center.lng], {
         radius: 7,

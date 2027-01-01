@@ -11,6 +11,7 @@ import {
 } from './overpass-query';
 import { RoadGraphCache } from './road-graph-cache';
 import { DEFAULT_WORLD_REGION, WorldRegionPreset } from './world-regions';
+import { clampBboxToServiceArea, SERVICE_AREA_NAME } from '../service-area';
 
 export interface LoadedRoadNetwork {
   readonly graph: RoadGraph;
@@ -62,7 +63,11 @@ export class RoadNetworkService {
     this.lastError.set(null);
 
     try {
-      const { query, bbox } = buildOverpassRoadQuery(rawBbox);
+      const boundedBbox = clampBboxToServiceArea(rawBbox);
+      if (!boundedBbox) {
+        throw new Error(`Viewport is outside the ${SERVICE_AREA_NAME} service boundary.`);
+      }
+      const { query, bbox } = buildOverpassRoadQuery(boundedBbox);
       const cacheKey = bboxCacheKey(bbox);
 
       if (!options?.forceRefresh && options?.preferSnapshotFirst && options.bundledSnapshotPath) {

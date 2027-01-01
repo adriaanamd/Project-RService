@@ -24,7 +24,9 @@ import {
   escapeHtml,
   renderRoadNetworkLayer,
   renderRouteAssignmentsLayer,
+  renderServiceAreaBorders,
 } from '../../core/routing/leaflet-overlay.util';
+import { SERVICE_AREA_MAP_BOUNDS } from '../../core/routing/service-area';
 import {
   colorForStopKind,
   formatStopKindLabel,
@@ -315,6 +317,9 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       this.map = L.map(this.mapContainer.nativeElement, {
         center: [environment.rshs3Center.lat, environment.rshs3Center.lng],
         zoom: 15,
+        minZoom: 9,
+        maxBounds: SERVICE_AREA_MAP_BOUNDS,
+        maxBoundsViscosity: 0.9,
         zoomControl: false,
       });
 
@@ -322,6 +327,9 @@ export class MapComponent implements AfterViewInit, OnDestroy {
         attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(this.map);
+
+      const borderLayer = L.layerGroup().addTo(this.map);
+      renderServiceAreaBorders(borderLayer);
 
       // RSHS III Landmark badge
       L.circleMarker([environment.rshs3Center.lat, environment.rshs3Center.lng], {
