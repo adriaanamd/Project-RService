@@ -33,6 +33,10 @@ test.describe('S1-S3 Welcome, Create Account, and Sign In', () => {
     await page.getByTestId('google-coming-soon-btn').click();
     await expect(page.getByText(/Google Login is coming soon/i)).toBeVisible();
 
+    await page.getByTestId('open-terms-link').click();
+    await expect(page.getByTestId('legal-modal')).toContainText('Terms & Conditions of Use');
+    await page.getByTestId('legal-modal-close').click();
+
     await page.getByTestId('goto-signin').click();
     await expect(page).toHaveURL(/\/signin$/);
     await expect(page.getByText('Welcome Back,')).toBeVisible();
