@@ -11,6 +11,7 @@ import {
   createServiceClient,
   createUserClient,
   createUserClientWithToken,
+  extractBearerToken,
   requireAuthenticatedUser,
 } from '../_shared/supabase.ts';
 
@@ -33,6 +34,14 @@ interface SignUpBody {
 
 interface RefreshBody {
   refreshToken?: string;
+}
+
+interface PasswordBody {
+  newPassword?: string;
+}
+
+interface ResetPasswordBody {
+  email?: string;
 }
 
 export function formatSession(session: Session) {
@@ -174,6 +183,52 @@ export async function handleAuthRequest(req: Request): Promise<Response> {
       }
       const bundle = await fetchUserBundle(userClient, user.id, user.email ?? '');
       return jsonResponse(bundle, 200, origin);
+    }
+
+    if (req.method === 'POST' && subPath === '/signout') {
+      const token = extractBearerToken(req);
+      if (token) {
+        const service = createServiceClient();
+        const user = await requireAuthenticatedUser(req, service);
+        const userClient = createUserClient(req);
+        if (user && userClient) {
+          await userClient.rpc('toggle_location_sharing', { p_enabled: false });
+          await service.auth.admin.signOut(token);
+        }
+      }
+      return jsonResponse({ signedOut: true }, 200, origin);
+    }
+
+    if (req.method === 'POST' && subPath === '/password') {
+      const service = createServiceClient();
+      const user = await requireAuthenticatedUser(req, service);
+      if (!user) {
+        return jsonResponse({ error: 'Unauthorized' }, 401, origin);
+      }
+      const body = await parseJsonBody<PasswordBody>(req);
+      if (!body.newPassword || body.newPassword.length < 6) {
+        return jsonResponse({ error: 'Password must be at least 6 characters' }, 400, origin);
+      }
+      const { error } = await service.auth.admin.updateUserById(user.id, {
+        password: body.newPassword,
+      });
+      if (error) {
+        return jsonResponse({ error: error.message }, 400, origin);
+      }
+      return jsonResponse({ updated: true }, 200, origin);
+    }
+
+    if (req.method === 'POST' && subPath === '/reset-password') {
+      const body = await parseJsonBody<ResetPasswordBody>(req);
+      if (!body.email?.trim()) {
+        return jsonResponse({ error: 'Email is required' }, 400, origin);
+      }
+      const anon = createAnonClient();
+      const { error } = await anon.auth.resetPasswordForEmail(body.email.trim());
+      if (error) {
+        return jsonResponse({ error: error.message }, 400, origin);
+      }
+      return jsonResponse({ sent: true }, 200, origin);
     }
 
     return jsonResponse({ error: 'Not found' }, 404, origin);
