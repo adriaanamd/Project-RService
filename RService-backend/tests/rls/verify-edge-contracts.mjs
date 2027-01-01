@@ -18,6 +18,7 @@ const expectedFunctions = [
   'admin-users',
   'delete-account',
   'send-push',
+  'routing',
 ];
 
 for (const fn of expectedFunctions) {
