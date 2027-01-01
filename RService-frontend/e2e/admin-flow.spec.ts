@@ -42,7 +42,7 @@ test.describe('Admin Coordinator Portal (Live Supabase / Command Dashboard)', ()
     await page.getByTestId('admin-tab-rides').click();
     await expect(page.getByTestId('admin-rides-panel')).toBeVisible();
 
-    // Parent Links Moderation
+    // Parent Links Moderation + Triple Confirmation Check
     await page.getByTestId('admin-tab-links').click();
     await expect(page.getByTestId('admin-links-panel')).toBeVisible();
     await expect(page.getByText('Elena King')).toBeVisible();
@@ -57,8 +57,10 @@ test.describe('Admin Coordinator Portal (Live Supabase / Command Dashboard)', ()
     await page.getByTestId('audit-subview-consents').click();
     await expect(page.getByTestId('admin-consents-table')).toBeVisible();
 
-    // Sign out
+    // Sign out requires "Are you sure?" confirmation
     await page.getByTestId('admin-logout-btn').click();
+    await expect(page.getByText('Sign Out of Coordinator Portal?')).toBeVisible();
+    await page.getByTestId('confirm-modal-accept').click();
     await expect(page).toHaveURL(/\/signin$/);
   });
 

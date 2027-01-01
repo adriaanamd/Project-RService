@@ -17,6 +17,7 @@ test.describe('Parent End-to-End Flow (Live Supabase)', () => {
     await page.getByTestId('nav-settings').click();
     await expect(page.getByTestId('settings-role')).toContainText('Parent');
     await page.getByTestId('logout-btn').click();
+    await page.getByTestId('confirm-modal-accept').click();
     await expect(page).toHaveURL(/\/signin$/);
   });
 });

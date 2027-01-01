@@ -42,6 +42,19 @@ test.describe('Student End-to-End Flow (Live Supabase)', () => {
     await expect(page.getByTestId('settings-fullname')).toContainText('John Andrei King');
     await expect(page.getByTestId('settings-role')).toContainText('Student');
     await page.getByTestId('logout-btn').click();
+    await page.getByTestId('confirm-modal-accept').click();
     await expect(page).toHaveURL(/\/signin$/);
+
+    // Re-enable live sharing on the demo student so driver/parent flows see JAK active
+    await page.getByTestId('signin-email').fill('john.king@rservice.rshs3.edu.ph');
+    await page.getByTestId('signin-password').fill('RService2026!');
+    await page.getByTestId('signin-btn').click();
+    await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
+    const studentPill = page.getByTestId('map-sharing-pill');
+    if ((await studentPill.textContent())?.includes('Sharing Off')) {
+      await studentPill.click();
+    }
+    await expect(studentPill).toContainText('Sharing Live', { timeout: 10_000 });
+    await page.waitForTimeout(2200);
   });
 });

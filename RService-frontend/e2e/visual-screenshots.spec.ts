@@ -8,6 +8,7 @@ const OUT_DIR = path.resolve(
 
 test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () => {
   test('captures mobile S1-S10 and desktop Admin screenshots', async ({ page }) => {
+    test.setTimeout(90_000);
     fs.mkdirSync(OUT_DIR, { recursive: true });
     await page.setViewportSize({ width: 390, height: 844 });
 
@@ -63,6 +64,7 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await page.waitForTimeout(400);
     await page.screenshot({ path: path.join(OUT_DIR, 's10-settings.png') });
     await page.getByTestId('logout-btn').click();
+    await page.getByTestId('confirm-modal-accept').click();
 
     // Driver S8 On Boarding sheet
     await expect(page).toHaveURL(/\/signin$/);
@@ -77,6 +79,7 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await page.getByTestId('onboarding-close').click();
     await page.getByTestId('nav-settings').click();
     await page.getByTestId('logout-btn').click();
+    await page.getByTestId('confirm-modal-accept').click();
 
     // Desktop Admin Portal
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -87,5 +90,28 @@ test.describe('Visual Reconstruction Screenshot Capture (S1-S10 + Admin)', () =>
     await expect(page.getByText('Juan Dela Cruz', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(2200);
     await page.screenshot({ path: path.join(OUT_DIR, 'admin-portal.png') });
+
+    // Sign out Admin and restore live sharing on demo Student & Driver for subsequent E2E tests
+    await page.getByTestId('admin-logout-btn').click();
+    await page.getByTestId('confirm-modal-accept').click();
+    await expect(page).toHaveURL(/\/signin$/, { timeout: 10_000 });
+
+    for (const email of ['john.king@rservice.rshs3.edu.ph', 'juan.delacruz@rservice.rshs3.edu.ph']) {
+      await page.goto('/signin');
+      await page.getByTestId('signin-email').fill(email);
+      await page.getByTestId('signin-password').fill('RService2026!');
+      await page.getByTestId('signin-btn').click();
+      await expect(page).toHaveURL(/\/app\/map$/, { timeout: 15_000 });
+      const pill = page.getByTestId('map-sharing-pill');
+      if ((await pill.textContent())?.includes('Sharing Off')) {
+        await pill.click();
+      }
+      await expect(pill).toContainText('Sharing Live', { timeout: 10_000 });
+      await page.waitForTimeout(2200);
+      await page.evaluate(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+      });
+    }
   });
 });
