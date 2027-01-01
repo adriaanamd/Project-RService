@@ -1,0 +1,76 @@
+<section class="rs-card rl-shell" data-testid="admin-route-lab-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>BMSSP World Road-Network Routing Lab</h2>
+      <p>
+        Bounded Multi-Source Shortest Path (Duan et al., 2025) running over live OpenStreetMap
+        road graphs inside Leaflet — click anywhere to place sources or targets.
+      </p>
+    </div>
+    @if (routing.computing()) {
+      <span class="rs-badge rs-badge--driver">Computing BMSSP…</span>
+    }
+  </div>
+
+  <app-route-region-picker
+    [activeRegionId]="activeRegion().id"
+    [network]="network()"
+    [loading]="routing.networkLoading()"
+    [error]="routing.networkError()"
+    (selectRegion)="onSelectRegion($event)"
+    (loadViewport)="onLoadViewport()"
+    (cancelLoad)="routing.cancelNetworkLoad()"
+  />
+
+  <div class="rl-map-frame">
+    <div #labMapEl class="rl-map-canvas" data-testid="route-lab-map"></div>
+    @if (sourceLegend().length > 0) {
+      <div class="rl-legend">
+        @for (src of sourceLegend(); track src.id) {
+          <span class="rl-legend-item">
+            <span class="rl-swatch" [style.background]="src.color"></span>
+            {{ src.label }}
+          </span>
+        }
+        <span class="rl-legend-item">
+          <span class="rl-swatch rl-swatch--pivot"></span>
+          Pivot (P)
+        </span>
+      </div>
+    }
+  </div>
+
+  <app-routing-controls
+    [pickMode]="pickMode()"
+    [metric]="metric()"
+    [useBound]="useBound()"
+    [boundValue]="boundValue()"
+    [useConstantDegree]="useConstantDegree()"
+    [layers]="layers()"
+    [computing]="routing.computing()"
+    [sourceCount]="sources().length"
+    [totalTraceSteps]="tracePlayer.totalSteps()"
+    [traceIndex]="tracePlayer.currentIndex()"
+    [tracePlaying]="tracePlayer.isPlaying()"
+    [currentTraceEvent]="tracePlayer.currentEvent()"
+    (pickModeChange)="pickMode.set($event)"
+    (metricChange)="onMetricChange($event)"
+    (useBoundChange)="useBound.set($event); runRouting()"
+    (boundValueChange)="boundValue.set($event)"
+    (constantDegreeChange)="useConstantDegree.set($event); runRouting()"
+    (layersChange)="layers.set($event)"
+    (loadFleetPins)="onLoadFleetPins()"
+    (clearPins)="onClearPins()"
+    (runBmssp)="runRouting()"
+    (traceBack)="tracePlayer.stepBack()"
+    (traceForward)="tracePlayer.stepForward()"
+    (traceTogglePlay)="tracePlayer.togglePlay()"
+    (traceReset)="tracePlayer.reset()"
+    (traceSeek)="tracePlayer.seek($event)"
+  />
+
+  <div class="rl-results-grid">
+    <app-routing-metrics [computation]="computation()" />
+    <app-routing-assignments [assignments]="computation()?.assignments ?? []" />
+  </div>
+</section>
