@@ -1,0 +1,20 @@
+<div class="rs-fleet-map-frame" [style.height.px]="heightPx()" data-testid="admin-fleet-map">
+  <div #mapEl class="rs-fleet-map-canvas"></div>
+
+  <div class="rs-map-hud-top">
+    <span class="rs-map-badge">
+      <span class="rs-live-dot" [class.is-online]="locations().length > 0"></span>
+      {{ locations().length }} Active {{ locations().length === 1 ? 'Vehicle' : 'Vehicles' }}
+    </span>
+  </div>
+
+  <div class="rs-map-controls">
+    <button type="button" title="Center on RSHS III Campus" (click)="centerOnCampus()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.07A7.01 7.01 0 0 0 13 5.07V3h-2v2.07A7.01 7.01 0 0 0 5.07 11H3v2h2.07A7.01 7.01 0 0 0 11 18.93V21h2v-2.07A7.01 7.01 0 0 0 18.93 13H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z" />
+      </svg>
+    </button>
+    <button type="button" title="Zoom in" (click)="zoomIn()">+</button>
+    <button type="button" title="Zoom out" (click)="zoomOut()">−</button>
+  </div>
+</div>
