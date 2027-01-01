@@ -109,14 +109,15 @@
                   type="button"
                   class="rs-approve-btn"
                   [attr.data-testid]="'approve-parent-' + link.linkId"
-                  (click)="respondLink(link.linkId, 'approved')"
+                  (click)="approveLinkTarget.set(link)"
                 >
                   Approve
                 </button>
                 <button
                   type="button"
                   class="rs-reject-btn"
-                  (click)="respondLink(link.linkId, 'rejected')"
+                  [attr.data-testid]="'reject-parent-' + link.linkId"
+                  (click)="rejectLinkTarget.set(link)"
                 >
                   Decline
                 </button>
@@ -159,7 +160,7 @@
       type="button"
       class="rs-menu-row rs-logout-row"
       data-testid="logout-btn"
-      (click)="logout()"
+      (click)="showLogoutConfirm.set(true)"
     >
       <span class="rs-row-left">
         <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
@@ -197,24 +198,67 @@
         />
         <div class="rs-modal-btns">
           <button type="button" class="rs-cancel-btn" (click)="showPasswordModal.set(false)">Cancel</button>
-          <button type="button" class="rs-btn-gradient" (click)="submitPasswordChange()">Save</button>
+          <button type="button" class="rs-btn-gradient" (click)="requestPasswordChange()">Save</button>
         </div>
       </div>
     </div>
   }
 
-  @if (showDeleteConfirm()) {
-    <div class="rs-modal-backdrop" role="dialog" aria-modal="true">
-      <div class="rs-modal-card">
-        <h3>Delete Account?</h3>
-        <p>This permanently deletes your RService profile, links, and active location under the Data Privacy Act of 2012.</p>
-        <div class="rs-modal-btns">
-          <button type="button" class="rs-cancel-btn" (click)="showDeleteConfirm.set(false)">Cancel</button>
-          <button type="button" class="rs-confirm-del-btn" (click)="confirmDeleteAccount()">Delete</button>
-        </div>
-      </div>
-    </div>
-  }
+  <app-confirm-modal
+    [open]="showPasswordConfirm()"
+    title="Update Account Password?"
+    message="Are you sure you want to change your password? Use your new password the next time you sign in."
+    confirmLabel="Change Password"
+    [danger]="false"
+    (confirmed)="submitPasswordChange()"
+    (cancelled)="showPasswordConfirm.set(false)"
+  />
+
+  <app-confirm-modal
+    [open]="showLogoutConfirm()"
+    title="Sign Out of RService?"
+    message="Are you sure you want to log out? Active live location sharing on this device will automatically pause."
+    confirmLabel="Sign Out"
+    [danger]="true"
+    (confirmed)="logout()"
+    (cancelled)="showLogoutConfirm.set(false)"
+  />
+
+  <app-confirm-modal
+    [open]="Boolean(rejectLinkTarget())"
+    title="Decline Parent Link?"
+    [message]="'Are you sure you want to decline ' + (rejectLinkTarget()?.parentName || 'this parent') + '? They will not see your location or ride logs.'"
+    confirmLabel="Decline Link"
+    [danger]="true"
+    (confirmed)="respondLink(rejectLinkTarget()!.linkId, 'rejected')"
+    (cancelled)="rejectLinkTarget.set(null)"
+  />
+
+  <app-triple-confirm-modal
+    [open]="Boolean(approveLinkTarget())"
+    title="Grant Guardian Live Location Access"
+    [summary]="'Approving ' + (approveLinkTarget()?.parentName || 'this guardian') + ' shares your live school transport GPS location and ride logs.'"
+    [impacts]="approveTrackingImpacts"
+    acknowledgeLabel="I verify this guardian is authorized to monitor my live shuttle location under R.A. 10173."
+    expectedPhrase="APPROVE TRACKING"
+    finalActionLabel="Grant Guardian Access"
+    [danger]="false"
+    (confirmed)="respondLink(approveLinkTarget()!.linkId, 'approved')"
+    (cancelled)="approveLinkTarget.set(null)"
+  />
+
+  <app-triple-confirm-modal
+    [open]="showDeleteConfirm()"
+    title="Permanently Delete Account & Data"
+    summary="You are about to permanently erase your RService account and all personal & minor location records."
+    [impacts]="deleteImpacts"
+    acknowledgeLabel="I understand that deleting my account permanently destroys profile, guardian, and location data under R.A. 10173."
+    [expectedPhrase]="auth.currentUser()?.email || 'DELETE ACCOUNT'"
+    finalActionLabel="Permanently Delete Account"
+    [danger]="true"
+    (confirmed)="confirmDeleteAccount()"
+    (cancelled)="showDeleteConfirm.set(false)"
+  />
 
   <app-privacy-consent-modal
     [open]="showLegalModal()"

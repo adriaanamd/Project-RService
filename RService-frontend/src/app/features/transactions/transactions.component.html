@@ -117,7 +117,7 @@
                 type="button"
                 class="rs-secondary-action"
                 data-testid="mark-absent-btn"
-                (click)="reportAbsentToday()"
+                (click)="showAbsentConfirm.set(true)"
               >
                 NOT RIDING
               </button>
@@ -175,11 +175,21 @@
   <app-confirm-modal
     [open]="showLeaveConfirm()"
     title="Leave School Service?"
-    message="You will be removed from this driver's live map and chat, while your ride history stays intact."
+    message="Are you sure you want to leave this driver's school service? You will be removed from live map and chat while your ride history stays intact."
     confirmLabel="Leave Service"
     [danger]="true"
     (confirmed)="leaveService()"
     (cancelled)="showLeaveConfirm.set(false)"
+  />
+
+  <app-confirm-modal
+    [open]="showAbsentConfirm()"
+    title="Report Not Riding Today?"
+    message="Are you sure you want to mark yourself absent today? Your assigned driver and linked guardian will see your absence status."
+    confirmLabel="Mark Absent"
+    [danger]="true"
+    (confirmed)="reportAbsentToday()"
+    (cancelled)="showAbsentConfirm.set(false)"
   />
 
   @if (showVehicleModal()) {

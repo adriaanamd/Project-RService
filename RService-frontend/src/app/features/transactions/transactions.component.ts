@@ -33,6 +33,7 @@ export class TransactionsComponent {
 
   readonly showOnboarding = signal(false);
   readonly showLeaveConfirm = signal(false);
+  readonly showAbsentConfirm = signal(false);
   readonly joinCode = signal('');
   readonly linkStudentCode = signal('');
   readonly showVehicleModal = signal(false);
@@ -77,6 +78,7 @@ export class TransactionsComponent {
   }
 
   async reportAbsentToday(): Promise<void> {
+    this.showAbsentConfirm.set(false);
     const user = this.auth.currentUser();
     if (!user) return;
     await this.rideService.markEvent(user.id, 'absent', 'Reported not riding today');
