@@ -199,4 +199,71 @@ describe('Heuristics-Based Safety Agent', () => {
     expect(decision.cohortSummary.appleIndependent).toBe(true);
     expect(decision.severity).toBe('normal');
   });
+
+  it('triggers SOS on national roads (MacArthur Hwy, 48 km/h) — not just expressways', () => {
+    const s = scenarios.find((x) => x.id === 'national-road-collision-sos')!;
+    const decision = evaluateSafetyTelemetry({
+      driverId: 'driver-test',
+      driverSamples: s.driverSamples,
+      cohortTracks: s.cohortTracks,
+      activeRoutePolyline: s.corridorPolyline,
+      manifest: s.manifest,
+      nowMs: s.nowMs,
+      checkinTimedOut: s.checkinTimedOut,
+    });
+    expect(decision.severity).toBe('sos');
+    expect(decision.corridorContext.roadClass).toBe('national');
+    expect(decision.corridorContext.onExpressway).toBe(false);
+    expect(decision.shouldTriggerSos).toBe(true);
+    expect(decision.cohortSummary.estimatedOccupants.total).toBe(17);
+  });
+
+  it('triggers SOS on tertiary roads (28 km/h) and unmapped roads while keeping tertiary braking warning-only', () => {
+    const crash = scenarios.find((x) => x.id === 'tertiary-road-collision-sos')!;
+    const crashDecision = evaluateSafetyTelemetry({
+      driverId: 'driver-test',
+      driverSamples: crash.driverSamples,
+      cohortTracks: crash.cohortTracks,
+      activeRoutePolyline: crash.corridorPolyline,
+      manifest: crash.manifest,
+      nowMs: crash.nowMs,
+      checkinTimedOut: crash.checkinTimedOut,
+    });
+    expect(crashDecision.severity).toBe('sos');
+    expect(crashDecision.corridorContext.roadClass).toBe('tertiary');
+    expect(crashDecision.shouldTriggerSos).toBe(true);
+
+    const brake = scenarios.find((x) => x.id === 'tertiary-sudden-braking')!;
+    const brakeDecision = evaluateSafetyTelemetry({
+      driverId: 'driver-test',
+      driverSamples: brake.driverSamples,
+      cohortTracks: brake.cohortTracks,
+      activeRoutePolyline: brake.corridorPolyline,
+      manifest: brake.manifest,
+      nowMs: brake.nowMs,
+    });
+    expect(brakeDecision.severity).toBe('warning');
+    expect(brakeDecision.brakingOnlyCapped).toBe(true);
+    expect(brakeDecision.shouldTriggerSos).toBe(false);
+
+    // Unmapped rural/barangay road far from catalog corridors
+    const start = Date.parse('2027-01-01T08:30:00.000Z');
+    const unmappedCrash: TelemetrySample[] = [
+      { userId: 'd', role: 'driver', lat: 15.2000, lng: 120.7000, speedMps: 24 / 3.6, headingDeg: 90, recordedAt: new Date(start).toISOString() },
+      { userId: 'd', role: 'driver', lat: 15.2000, lng: 120.7002, speedMps: 46 / 3.6, headingDeg: 98, recordedAt: new Date(start + 1000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 15.2002, lng: 120.7004, speedMps: 22 / 3.6, headingDeg: 190, recordedAt: new Date(start + 2000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 15.2004, lng: 120.7005, speedMps: 8 / 3.6, headingDeg: 35, recordedAt: new Date(start + 3000).toISOString() },
+      { userId: 'd', role: 'driver', lat: 15.2004, lng: 120.7005, speedMps: 0, headingDeg: 155, recordedAt: new Date(start + 16000).toISOString() },
+    ];
+    const unmappedDecision = evaluateSafetyTelemetry({
+      driverId: 'd',
+      driverSamples: unmappedCrash,
+      manifest: { driver: 1, students: 15, teachers: 1, total: 17 },
+      nowMs: start + 18000,
+      checkinTimedOut: true,
+    });
+    expect(unmappedDecision.corridorContext.roadClass).toBe('unclassified');
+    expect(unmappedDecision.severity).toBe('sos');
+    expect(unmappedDecision.shouldTriggerSos).toBe(true);
+  });
 });

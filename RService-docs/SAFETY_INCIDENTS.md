@@ -1,6 +1,6 @@
 # Heuristics-Based Safety Incident Tracking & SOS System
 
-RService includes a **platform-agnostic, heuristics-based safety agent** designed to detect severe shuttle incidents (such as an expressway rear-end collision and loss of control carrying 15 students, 1 teacher/chaperone, and 1 driver), alert school administrators immediately, and dispatch SOS notifications **completely independently of proprietary OS crash detection** (e.g., Apple Crash Detection / iOS Emergency SOS).
+RService includes a **platform-agnostic, heuristics-based safety agent** designed to detect severe shuttle incidents on **any road class** — expressways, national highways, secondary/tertiary roads, local streets, or unmapped barangay roads (for example, a rear-end collision and loss of control carrying 15 students, 1 teacher/chaperone, and 1 driver) — alert school administrators immediately, and dispatch SOS notifications **completely independently of proprietary OS crash detection** (e.g., Apple Crash Detection / iOS Emergency SOS).
 
 ## Why Position Heuristics (Zero Apple Dependency)?
 
@@ -8,7 +8,7 @@ Apple's Crash Detection only protects owners of newer iPhones/Apple Watches and 
 
 ## Hard Safety Invariant: Sudden Braking = Warning Only
 
-> **Invariant:** A sudden braking event alone **never** escalates to `sos` severity or starts an auto-SOS countdown — even under extreme deceleration (`< -5.8 m/s²`), on an expressway, with 17 co-moving devices braking together, or followed by a brief straight-line traffic stop.
+> **Invariant:** A sudden braking event alone **never** escalates to `sos` severity or starts an auto-SOS countdown — even under extreme deceleration (`< -5.8 m/s²`), on any road class (expressway, national, tertiary, or local), with 17 co-moving devices braking together, or followed by a brief straight-line traffic stop.
 
 Enforced in **three independent layers**:
 1. **Detector Layer** (`detectors-braking.ts` / `safety-detectors-motion.ts`): Always sets `canEscalateToSos: false`.
@@ -19,22 +19,25 @@ Enforced in **three independent layers**:
 
 | Signal | Threshold | Score | SOS-Capable? | Purpose |
 | --- | --- | --- | --- | --- |
-| `sudden_braking` | `a <= -3.4 m/s²` or `Δv >= 24 km/h` in 4s | 30–42 | **No** (Warning only) | Advises admins of hard braking while keeping heading stable |
+| `sudden_braking` | `a <= -3.4 m/s²` or `Δv >= 20 km/h` in 4s | 30–42 | **No** (Warning only) | Advises admins of hard braking on any road while keeping heading stable |
 | `harsh_turn` | `|yaw| >= 24 deg/s` + `a_lat >= 3.6 m/s²` | 22 | **No** (Warning only) | Flags abrupt single steering maneuver |
-| `speeding_corridor` | `> limit + 15 km/h` | 14 | **No** (Warning only) | Flags expressway overspeeding |
-| `rear_impact_surge` | `a >= +4.5 m/s²` or `Δv >= +5.5 m/s` while cruising | 26 / 44 | Yes (with rebound drop) | Rear-end truck strike impulse signature |
-| `loss_of_control` | `|yaw| >= 38 deg/s` + reversals or `a_lat >= 4.8 m/s²` | 46 | Yes | Spinout / erratic loss-of-control oscillation |
-| `route_deviation` | `>= 90 m` off corridor | 20 / 28 | Yes (expressway only) | Shoulder / embankment departure |
-| `unusual_standstill` | `v <= 1.5 m/s` outside safe zones | 18 / 28 | Yes (post-anomaly only) | Expressway immobility after impact |
-| `signal_dropout` | `>= 45s` benign / `>= 25s` post-shock | 20 / 32 | Yes (post-anomaly only) | Distinguishes tunnel drops from post-crash blackout |
-| `cohort_crash_correlation` | Synchronized anomalies, `>= 75 m` scatter, or `>= 65%` blackout | 34 / 45 | Yes | Cross-device confirmation across shuttle passengers |
+| `speeding_corridor` | `> limit + 15 km/h` | 14 | **No** (Warning only) | Flags corridor overspeeding |
+| `rear_impact_surge` | `a >= +4.2 m/s²` or `Δv >= +4.8 m/s` (any road speed, even stopped) | 26 / 44 | Yes (with rebound drop) | Rear-end strike impulse signature on expressway, national, or tertiary roads |
+| `loss_of_control` | `|yaw| >= 36 deg/s` (from `>= 10 km/h`) + reversals or `a_lat >= 4.2 m/s²` | 46 | Yes | Spinout / erratic loss-of-control oscillation at highway or low road speeds |
+| `route_deviation` | `>= 75 m` off road corridor | 24 / 28 | Yes (any road class) | Shoulder / ditch / embankment departure |
+| `unusual_standstill` | `v <= 1.5 m/s` outside safe zones (`>= 10s` post-anomaly) | 18 / 28 | Yes (post-anomaly only) | Roadway immobility after impact on any road |
+| `signal_dropout` | `>= 45s` benign / `>= 25s` post-shock (`>= 18 km/h`) | 20 / 32 | Yes (post-anomaly only) | Distinguishes tunnel/dead-zone drops from post-crash blackout |
+| `cohort_crash_correlation` | Synchronized anomalies, `>= 70 m` scatter, or `>= 65%` blackout | 34 / 45 | Yes | Cross-device confirmation across shuttle passengers |
 | `manual_sos` | Hold-to-SOS button | 100 | Immediate SOS | Manual emergency trigger bypassing countdown |
 
-## Built-In Expressway Corridors (Bataan, Zambales, Pampanga)
+## Road Classes & Reference Corridors (Works on Any Road, Mapped or Unmapped)
 
-- **Subic–Tipo Expressway (SFEX)** (80 km/h limit)
-- **SCTEX (Tipo – Dinalupihan – Porac – Clark)** (100 km/h limit)
-- **Roman Superhighway (Bataan)** (80 km/h limit)
+Detectors never require an expressway match — unmapped secondary, tertiary, and barangay roads are classified as `unclassified` and run the exact same collision, spinout, standstill, blackout, and cohort rules. Built-in Bataan–Zambales–Pampanga reference corridors cover all major tiers:
+
+- **Expressways:** Subic–Tipo Expressway (SFEX, 80 km/h), SCTEX (100 km/h)
+- **National Roads:** Roman Superhighway (80 km/h), MacArthur Highway (60 km/h), Olongapo–Bugallon National Highway (60 km/h)
+- **Tertiary / Local School Approach Roads:** Kalayaan Heights Access Road (30 km/h)
+- **Unmapped Roads:** Any road segment outside the catalog (`roadClass: 'unclassified'`)
 
 ## Privacy & Retention (Data Privacy Act of 2012 / R.A. 10173)
 

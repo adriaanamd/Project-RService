@@ -1,6 +1,6 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, effect, input } from '@angular/core';
 import * as L from 'leaflet';
-import { BZP_EXPRESSWAY_CORRIDORS } from '../../../../core/safety/safety-config';
+import { BZP_ROAD_CORRIDORS } from '../../../../core/safety/safety-config';
 import { SafetyIncidentRecord } from '../../../../core/safety/safety.model';
 
 @Component({
@@ -100,7 +100,7 @@ export class IncidentMapPreviewComponent implements AfterViewInit, OnDestroy {
     if (!this.map || !this.layer) return;
     this.layer.clearLayers();
 
-    const corridor = BZP_EXPRESSWAY_CORRIDORS.find((c) => c.id === inc.corridorContext.corridorId);
+    const corridor = BZP_ROAD_CORRIDORS.find((c) => c.id === inc.corridorContext.corridorId);
     if (corridor) {
       L.polyline(
         corridor.polyline.map((p) => [p.lat, p.lng] as [number, number]),

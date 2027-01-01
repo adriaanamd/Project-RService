@@ -116,3 +116,27 @@ Deno.test('mapSafetyIncidentRow redacts coordinates and evidence for parent role
   assertEquals('evidence' in mapped, false);
   assertEquals(canTransitionStatus('resolved', 'sos_active'), false);
 });
+
+Deno.test('rear-end collision on a tertiary road (28 km/h) triggers SOS without expressway context', () => {
+  const driver = buildSeries('d1', 'driver', [
+    { dt: 0, speedKmh: 28, heading: 56, lat: 14.8255, lng: 120.2874 },
+    { dt: 2, speedKmh: 28, heading: 56, lat: 14.8256, lng: 120.2876 },
+    { dt: 3, speedKmh: 50, heading: 62, lat: 14.8258, lng: 120.2878 },
+    { dt: 4, speedKmh: 26, heading: 142, lat: 14.8259, lng: 120.2882 },
+    { dt: 5, speedKmh: 12, heading: 30, lat: 14.8262, lng: 120.2886 },
+    { dt: 6, speedKmh: 0, heading: 165, lat: 14.8263, lng: 120.2889 },
+    { dt: 19, speedKmh: 0, heading: 165, lat: 14.8263, lng: 120.2889 },
+  ]);
+  const decision = evaluateSafetyTelemetry({
+    driverId: 'd1',
+    driverSamples: driver,
+    manifest: { driver: 1, students: 15, teachers: 1, total: 17 },
+    nowMs: Date.parse('2027-01-01T07:00:21.000Z'),
+    checkinTimedOut: true,
+  });
+
+  assertEquals(decision.corridorContext.onExpressway, false);
+  assertEquals(decision.corridorContext.roadClass, 'tertiary');
+  assertEquals(decision.severity, 'sos');
+  assertEquals(decision.shouldTriggerSos, true);
+});

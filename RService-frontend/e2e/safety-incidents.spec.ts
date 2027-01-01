@@ -35,5 +35,11 @@ test.describe('Safety Incident Tracking & SOS Command Center', () => {
     await page.getByTestId('action-dispatch-btn').click();
     await page.getByTestId('action-resolve-btn').click();
     await expect(page.getByTestId('safety-kpi-strip')).toContainText('Closed or false alarm');
+
+    // 4. Tertiary road collision (28 km/h) MUST also escalate to SOS!
+    await page.getByTestId('sim-clear-btn').click();
+    await page.getByTestId('sim-run-tertiary-road-collision-sos').click();
+    await expect(page.getByTestId('global-sos-banner')).toBeVisible();
+    await expect(page.getByTestId('incident-detail-drawer')).toContainText('Tertiary');
   });
 });

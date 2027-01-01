@@ -62,18 +62,28 @@ export interface KinematicStep {
   lowQuality: boolean;
 }
 
-export interface ExpresswayCorridor {
+export type RoadClass =
+  | 'expressway'
+  | 'national'
+  | 'secondary'
+  | 'tertiary'
+  | 'local'
+  | 'unclassified';
+
+export interface RoadCorridor {
   id: string;
   name: string;
   shortName: string;
+  roadClass: RoadClass;
   speedLimitKmh: number;
-  minExpresswaySpeedKmh: number;
   bufferMeters: number;
   polyline: ReadonlyArray<GeoPoint>;
 }
 
 export interface CorridorContext {
+  roadClass: RoadClass;
   onExpressway: boolean;
+  isHighSpeed: boolean;
   corridorId: string | null;
   corridorName: string | null;
   distanceToCorridorM: number | null;

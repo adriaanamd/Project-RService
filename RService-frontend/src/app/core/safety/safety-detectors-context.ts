@@ -33,7 +33,10 @@ export function detectUnusualStandstill(
   if (usable.length < 2) return null;
 
   const peakSpeedKmh = Math.max(...usable.map((s) => s.speedKmh));
-  if (peakSpeedKmh < SAFETY_THRESHOLDS.minPreStandstillSpeedKmh && !corridor.onExpressway) {
+  const minRequiredPeak = hasPrecursorAnomaly
+    ? SAFETY_THRESHOLDS.minPreAnomalySpeedKmh
+    : SAFETY_THRESHOLDS.minPreStandstillSpeedKmh;
+  if (peakSpeedKmh < minRequiredPeak && !hasPrecursorAnomaly) {
     return null;
   }
 
@@ -67,11 +70,11 @@ export function detectUnusualStandstill(
     thresholdValue: requiredSec,
     unit: 's',
     label: hasPrecursorAnomaly
-      ? 'Post-Impact Expressway Standstill'
-      : 'Unscheduled High-Speed Stop',
+      ? 'Post-Impact Roadway Standstill'
+      : 'Unscheduled Roadway Stop',
     reason: hasPrecursorAnomaly
-      ? `Immobilized for ${Math.round(dwellSec)} s outside safe zones immediately after high-speed anomaly.`
-      : `Stationary for ${Math.round(dwellSec)} s on/near high-speed road outside registered stops.`,
+      ? `Immobilized for ${Math.round(dwellSec)} s outside safe zones immediately after a road anomaly (${corridor.roadClass}).`
+      : `Stationary for ${Math.round(dwellSec)} s on/near ${corridor.corridorName ?? 'active road'} outside registered stops.`,
     canEscalateToSos: hasPrecursorAnomaly,
     timestamp: new Date(latest.timestampMs).toISOString(),
   };
@@ -88,17 +91,17 @@ export function detectSignalDropout(
 
   const last = ordered[ordered.length - 1];
   const gapSec = (nowMs - Date.parse(last.recordedAt)) / 1000;
-  const recentHighSpeed = steps
+  const recentMoving = steps
     .slice(-5)
     .some((s) => s.speedKmh >= SAFETY_THRESHOLDS.blackoutPreSpeedKmh);
   const threshold =
-    hasPrecursorAnomaly && recentHighSpeed
+    hasPrecursorAnomaly && recentMoving
       ? SAFETY_THRESHOLDS.signalGapBlackoutSec
       : SAFETY_THRESHOLDS.signalGapWarnSec;
 
   if (gapSec < threshold) return null;
 
-  const isPostAnomalyBlackout = hasPrecursorAnomaly && recentHighSpeed;
+  const isPostAnomalyBlackout = hasPrecursorAnomaly && recentMoving;
   return {
     type: 'signal_dropout',
     category: 'dropout',
@@ -111,7 +114,7 @@ export function detectSignalDropout(
       ? 'Post-Anomaly GPS Blackout'
       : 'Telemetry Signal Disconnected',
     reason: isPostAnomalyBlackout
-      ? `GPS silenced for ${Math.round(gapSec)} s right after high-speed shock (possible device damage).`
+      ? `GPS silenced for ${Math.round(gapSec)} s right after roadway impact/yaw shock (possible device damage).`
       : `No position update received for ${Math.round(gapSec)} s (tunnel or weak signal warning).`,
     canEscalateToSos: isPostAnomalyBlackout,
     timestamp: new Date(nowMs).toISOString(),
@@ -273,7 +276,7 @@ export function evaluateCohortCorrelation(
     }
     if (simultaneousBlackout) {
       reasons.push(
-        `${blackoutCount}/${trackedTotal} devices dropped offline together after high-speed travel`,
+        `${blackoutCount}/${trackedTotal} devices dropped offline together after roadway movement`,
       );
     }
 

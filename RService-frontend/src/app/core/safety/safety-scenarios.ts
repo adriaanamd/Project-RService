@@ -1,9 +1,11 @@
-import { BZP_EXPRESSWAY_CORRIDORS } from './safety-config';
+import { BZP_ROAD_CORRIDORS } from './safety-config';
 import { SafetyScenarioDefinition, TelemetrySample } from './safety.model';
 
 const BASE_TIME_MS = Date.parse('2027-01-01T07:12:00.000Z');
-const SCTEX = BZP_EXPRESSWAY_CORRIDORS[1];
-const SFEX = BZP_EXPRESSWAY_CORRIDORS[0];
+const SFEX = BZP_ROAD_CORRIDORS[0];
+const SCTEX = BZP_ROAD_CORRIDORS[1];
+const MACARTHUR = BZP_ROAD_CORRIDORS[3];
+const KALAYAAN_TERTIARY = BZP_ROAD_CORRIDORS[5];
 
 interface Waypoint {
   dt: number;
@@ -126,11 +128,41 @@ export function buildSafetyScenarios(driverId = 'u-driver-1'): SafetyScenarioDef
     { dt: 6, speedKmh: 64, heading: 65, lat: 14.8448, lng: 120.3316 },
   ];
 
+  // 7. National Road Rear-End Collision & Off-Road Slide (MacArthur Highway, 48 km/h)
+  const nationalCrashPts: Waypoint[] = [
+    { dt: 0, speedKmh: 48, heading: 332, lat: 15.0715, lng: 120.6423 },
+    { dt: 2, speedKmh: 48, heading: 332, lat: 15.0718, lng: 120.6421 },
+    { dt: 3, speedKmh: 71, heading: 338, lat: 15.0720, lng: 120.6420 }, // rear-end hit!
+    { dt: 4, speedKmh: 42, heading: 45, lat: 15.0722, lng: 120.6424 }, // spin right
+    { dt: 5, speedKmh: 18, heading: 295, lat: 15.0725, lng: 120.6429 }, // counter-spin off road
+    { dt: 6, speedKmh: 0, heading: 240, lat: 15.0727, lng: 120.6431 }, // stopped off shoulder
+    { dt: 20, speedKmh: 0, heading: 240, lat: 15.0727, lng: 120.6431 }, // post-impact standstill
+  ];
+
+  // 8. Tertiary Road Rear-End Collision & Spinout (Kalayaan Heights, 28 km/h)
+  const tertiaryCrashPts: Waypoint[] = [
+    { dt: 0, speedKmh: 28, heading: 56, lat: 14.8255, lng: 120.2874 },
+    { dt: 2, speedKmh: 28, heading: 56, lat: 14.8256, lng: 120.2876 },
+    { dt: 3, speedKmh: 50, heading: 62, lat: 14.8258, lng: 120.2878 }, // struck from behind!
+    { dt: 4, speedKmh: 26, heading: 142, lat: 14.8259, lng: 120.2882 }, // rapid spin
+    { dt: 5, speedKmh: 12, heading: 30, lat: 14.8262, lng: 120.2886 }, // counter-swing
+    { dt: 6, speedKmh: 0, heading: 165, lat: 14.8263, lng: 120.2889 }, // wreck immobilized
+    { dt: 19, speedKmh: 0, heading: 165, lat: 14.8263, lng: 120.2889 }, // post-impact standstill
+  ];
+
+  // 9. Tertiary Road Sudden Braking (34 -> 4 km/h, straight heading) — WARNING ONLY
+  const tertiaryBrakePts: Waypoint[] = [
+    { dt: 0, speedKmh: 34, heading: 56, lat: 14.8255, lng: 120.2874 },
+    { dt: 1, speedKmh: 20, heading: 56, lat: 14.8256, lng: 120.2875 },
+    { dt: 2, speedKmh: 7, heading: 56, lat: 14.8257, lng: 120.2876 },
+    { dt: 3, speedKmh: 4, heading: 56, lat: 14.82575, lng: 120.28765 },
+  ];
+
   return [
     {
       id: 'normal-run',
-      title: 'Normal Expressway Run',
-      subtitle: 'Steady 76–79 km/h cruise along SCTEX with 15 students + 1 teacher + 1 driver.',
+      title: 'Normal Road Run (SCTEX Example)',
+      subtitle: 'Steady 76–79 km/h cruise with 15 students + 1 teacher + 1 driver. Zero alerts.',
       expectedOutcome: 'normal',
       badgeText: 'NORMAL',
       driverSamples: toSamples(driverId, 'driver', normalPts),
@@ -152,6 +184,18 @@ export function buildSafetyScenarios(driverId = 'u-driver-1'): SafetyScenarioDef
       nowMs: BASE_TIME_MS + 8_000,
     },
     {
+      id: 'tertiary-sudden-braking',
+      title: 'Tertiary Road Sudden Braking',
+      subtitle: 'Hard stop 34 → 4 km/h on a local school road with stable heading. Still WARNING ONLY.',
+      expectedOutcome: 'warning',
+      badgeText: 'WARNING ONLY',
+      driverSamples: toSamples(driverId, 'driver', tertiaryBrakePts),
+      cohortTracks: buildCohortMirror(tertiaryBrakePts, 15),
+      manifest: manifest17,
+      corridorPolyline: [...KALAYAAN_TERTIARY.polyline],
+      nowMs: BASE_TIME_MS + 6_000,
+    },
+    {
       id: 'severe-brake-stop',
       title: 'Emergency Braking + Brief Stop',
       subtitle: 'Severe decel 92 → 0 km/h on straight line with 18s standstill. Still capped to WARNING ONLY.',
@@ -165,8 +209,8 @@ export function buildSafetyScenarios(driverId = 'u-driver-1'): SafetyScenarioDef
     },
     {
       id: 'rear-end-collision-sos',
-      title: 'Rear-End Truck Collision & Spinout',
-      subtitle: 'SCTEX hit from behind (84→112 km/h surge), yaw oscillation, shoulder exit, standstill & occupant scatter.',
+      title: 'Expressway Rear-End Collision & Spinout',
+      subtitle: 'SCTEX example: hit from behind (84→112 km/h), yaw oscillation, shoulder exit, standstill & scatter.',
       expectedOutcome: 'sos',
       badgeText: 'SOS CRITICAL',
       driverSamples: toSamples(driverId, 'driver', crashPts),
@@ -174,6 +218,32 @@ export function buildSafetyScenarios(driverId = 'u-driver-1'): SafetyScenarioDef
       manifest: manifest17,
       corridorPolyline: [...SCTEX.polyline],
       nowMs: BASE_TIME_MS + 26_000,
+      checkinTimedOut: true,
+    },
+    {
+      id: 'national-road-collision-sos',
+      title: 'National Road Rear-End Collision',
+      subtitle: 'MacArthur Hwy (48 km/h): rear strike, spinout, off-shoulder slide, standstill & occupant scatter.',
+      expectedOutcome: 'sos',
+      badgeText: 'SOS CRITICAL',
+      driverSamples: toSamples(driverId, 'driver', nationalCrashPts),
+      cohortTracks: buildCohortMirror(nationalCrashPts, 15, { scatterAfterDt: 6 }),
+      manifest: manifest17,
+      corridorPolyline: [...MACARTHUR.polyline],
+      nowMs: BASE_TIME_MS + 22_000,
+      checkinTimedOut: true,
+    },
+    {
+      id: 'tertiary-road-collision-sos',
+      title: 'Tertiary Road Rear-End Collision',
+      subtitle: 'Kalayaan Access Rd (28 km/h): rear strike, yaw spinout, standstill & scatter. Any road triggers SOS.',
+      expectedOutcome: 'sos',
+      badgeText: 'SOS CRITICAL',
+      driverSamples: toSamples(driverId, 'driver', tertiaryCrashPts),
+      cohortTracks: buildCohortMirror(tertiaryCrashPts, 15, { scatterAfterDt: 6 }),
+      manifest: manifest17,
+      corridorPolyline: [...KALAYAAN_TERTIARY.polyline],
+      nowMs: BASE_TIME_MS + 21_000,
       checkinTimedOut: true,
     },
     {

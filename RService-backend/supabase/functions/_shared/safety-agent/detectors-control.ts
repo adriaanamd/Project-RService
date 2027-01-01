@@ -1,12 +1,14 @@
-import { BZP_EXPRESSWAY_CORRIDORS, SAFETY_THRESHOLDS } from './config.ts';
+import { BZP_ROAD_CORRIDORS, SAFETY_THRESHOLDS } from './config.ts';
 import { pointToPolylineDistanceM } from './kinematics.ts';
-import type { CorridorContext, GeoPoint, HeuristicSignal, KinematicStep } from './types.ts';
+import type { CorridorContext, GeoPoint, HeuristicSignal, KinematicStep, RoadClass } from './types.ts';
 
 export function classifyCorridorContext(steps: ReadonlyArray<KinematicStep>): CorridorContext {
   const usable = steps.filter((s) => !s.lowQuality);
   if (usable.length === 0) {
     return {
+      roadClass: 'unclassified',
       onExpressway: false,
+      isHighSpeed: false,
       corridorId: null,
       corridorName: null,
       distanceToCorridorM: null,
@@ -16,10 +18,10 @@ export function classifyCorridorContext(steps: ReadonlyArray<KinematicStep>): Co
 
   const latest = usable[usable.length - 1];
   const peakSpeedKmh = Math.max(...usable.map((s) => s.speedKmh));
-  let bestCorridor: (typeof BZP_EXPRESSWAY_CORRIDORS)[number] | null = null;
+  let bestCorridor: (typeof BZP_ROAD_CORRIDORS)[number] | null = null;
   let bestDistance = Infinity;
 
-  for (const corridor of BZP_EXPRESSWAY_CORRIDORS) {
+  for (const corridor of BZP_ROAD_CORRIDORS) {
     const dist = pointToPolylineDistanceM(latest, corridor.polyline);
     if (dist !== null && dist < bestDistance) {
       bestDistance = dist;
@@ -29,21 +31,26 @@ export function classifyCorridorContext(steps: ReadonlyArray<KinematicStep>): Co
 
   const matchedCorridor =
     bestCorridor && bestDistance <= bestCorridor.bufferMeters ? bestCorridor : null;
-  const onExpressway =
-    Boolean(matchedCorridor && peakSpeedKmh >= matchedCorridor.minExpresswaySpeedKmh) ||
-    peakSpeedKmh >= SAFETY_THRESHOLDS.expresswaySpeedKmh;
+  const isHighSpeed = peakSpeedKmh >= SAFETY_THRESHOLDS.highSpeedRoadKmh;
+  const inferredClass: RoadClass = matchedCorridor
+    ? matchedCorridor.roadClass
+    : isHighSpeed
+      ? 'national'
+      : 'unclassified';
 
   return {
-    onExpressway,
+    roadClass: inferredClass,
+    onExpressway: inferredClass === 'expressway',
+    isHighSpeed,
     corridorId: matchedCorridor?.id ?? null,
-    corridorName: matchedCorridor?.name ?? (onExpressway ? 'High-Speed Road Segment' : null),
+    corridorName: matchedCorridor?.name ?? (isHighSpeed ? 'High-Speed Road Segment' : 'Local / Tertiary Road Segment'),
     distanceToCorridorM: Number.isFinite(bestDistance) ? Math.round(bestDistance) : null,
-    speedLimitKmh: matchedCorridor?.speedLimitKmh ?? (onExpressway ? 80 : null),
+    speedLimitKmh: matchedCorridor?.speedLimitKmh ?? (isHighSpeed ? 80 : null),
   };
 }
 
 export function detectLossOfControl(steps: ReadonlyArray<KinematicStep>): HeuristicSignal | null {
-  const usable = steps.filter((s) => !s.lowQuality && s.speedKmh >= 18);
+  const usable = steps.filter((s) => !s.lowQuality && s.speedKmh >= SAFETY_THRESHOLDS.lossOfControlMinSpeedKmh);
   if (usable.length < 2) return null;
 
   let maxAbsYawRate = 0;
@@ -134,14 +141,14 @@ export function detectRouteDeviation(
     return {
       type: 'route_deviation',
       category: 'corridor',
-      scoreContribution: corridor?.onExpressway ? 28 : 20,
+      scoreContribution: corridor?.isHighSpeed || corridor?.roadClass === 'national' ? 28 : 24,
       confidence: 0.8,
       measuredValue: Math.round(distToRoute),
       thresholdValue: SAFETY_THRESHOLDS.routeDeviationSevereM,
       unit: 'm',
-      label: 'Severe Off-Corridor Departure',
-      reason: `Shuttle exited expected corridor by ${Math.round(distToRoute)} m (shoulder/embankment departure risk).`,
-      canEscalateToSos: Boolean(corridor?.onExpressway),
+      label: 'Severe Off-Road / Route Departure',
+      reason: `Shuttle exited expected road corridor by ${Math.round(distToRoute)} m (shoulder/ditch/embankment departure risk).`,
+      canEscalateToSos: true,
       timestamp: new Date(latest.timestampMs).toISOString(),
     };
   }
@@ -184,7 +191,7 @@ export function detectCorridorSpeeding(
     measuredValue: Number(maxStep.speedKmh.toFixed(1)),
     thresholdValue: corridor.speedLimitKmh,
     unit: 'km/h',
-    label: 'High-Speed Corridor Warning',
+    label: 'Corridor Speeding Warning',
     reason: `Sustained speed ${maxStep.speedKmh.toFixed(1)} km/h exceeds ${corridor.corridorName ?? 'corridor'} limit (${corridor.speedLimitKmh} km/h).`,
     canEscalateToSos: false,
     timestamp: new Date(maxStep.timestampMs).toISOString(),

@@ -133,7 +133,7 @@ export function evaluateCohortCorrelation(
       reasons.push(`post-event occupant dispersion reached ${Math.round(dispersionRadiusM)} m`);
     }
     if (simultaneousBlackout) {
-      reasons.push(`${blackoutCount}/${trackedTotal} devices dropped offline together after high-speed travel`);
+      reasons.push(`${blackoutCount}/${trackedTotal} devices dropped offline together after roadway movement`);
     }
 
     return {

@@ -10,8 +10,8 @@ import { SafetyScenarioDefinition } from '../../../../core/safety/safety.model';
         <div>
           <h3>Heuristic Scenario Replay Lab (Platform-Agnostic · 0 Apple APIs)</h3>
           <p>
-            Verify that sudden braking only triggers warnings while rear-end collision, spinout,
-            and cohort scatter/blackout trigger SOS with full 17-occupant manifest.
+            Works on any road — expressway, national highway, tertiary, or unmapped local street.
+            Verify sudden braking stays warning-only while collisions/spinouts trigger SOS with 17 occupants.
           </p>
         </div>
         <button type="button" class="rs-sim-clear" (click)="clearAll.emit()" data-testid="sim-clear-btn">
