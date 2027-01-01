@@ -24,10 +24,12 @@ test.describe('S1-S3 Welcome, Create Account, and Sign In', () => {
     await expect(page.getByTestId('signup-grade-section')).toBeVisible();
     await expect(page.getByTestId('signup-service-code')).toBeVisible();
 
-    await page.getByTestId('role-select').selectOption('parent');
+    await page.getByTestId('role-select').click();
+    await page.getByTestId('role-option-parent').click();
     await expect(page.getByTestId('signup-student-id')).toBeVisible();
 
-    await page.getByTestId('role-select').selectOption('driver');
+    await page.getByTestId('role-select').click();
+    await page.getByTestId('role-option-driver').click();
     await expect(page.getByTestId('signup-student-id')).toHaveCount(0);
 
     await page.getByTestId('google-coming-soon-btn').click();
