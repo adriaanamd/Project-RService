@@ -2,19 +2,17 @@ import { Injectable, OnDestroy, computed, effect, inject, signal } from '@angula
 import { Geolocation } from '@capacitor/geolocation';
 import { environment } from '../../../environments/environment';
 import { LiveLocation } from '../models/location.model';
-import { UserRole } from '../models/user.model';
-import { getInitials } from '../utils/initials.util';
+import { ApiClientService } from './api-client.service';
 import { AuthService } from './auth.service';
 import { DemoStoreService } from './demo-store.service';
 import { RealtimeSyncService } from './realtime-sync.service';
-import { SupabaseService } from './supabase.service';
 import { ToastService } from './toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class LocationService implements OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly demo = inject(DemoStoreService);
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiClientService);
   private readonly realtime = inject(RealtimeSyncService);
   private readonly toast = inject(ToastService);
 
@@ -33,7 +31,7 @@ export class LocationService implements OnDestroy {
   readonly visibleLocations = computed<LiveLocation[]>(() => {
     const user = this.auth.currentUser();
     if (!user) return [];
-    if (!this.supabase.isConfigured()) {
+    if (!this.api.isConfigured()) {
       return this.demo.getVisibleLocations(user.id);
     }
     return this.remoteLocations();
@@ -42,18 +40,26 @@ export class LocationService implements OnDestroy {
   private readonly remoteLocations = signal<LiveLocation[]>([]);
 
   constructor() {
-    if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && !navigator.userAgent?.includes('jsdom')) {
+    if (
+      typeof window !== 'undefined' &&
+      typeof navigator !== 'undefined' &&
+      !navigator.userAgent?.includes('jsdom')
+    ) {
       this.clockId = setInterval(() => this.nowTick.set(Date.now()), 5000);
     }
 
     effect(() => {
       const user = this.auth.currentUser();
-      if (user && this.supabase.isConfigured()) {
+      if (user && this.api.isConfigured()) {
         void this.refreshRemoteLocations();
         this.realtime.subscribe(() => {
           void this.refreshRemoteLocations();
         });
+      } else if (!user && this.api.isConfigured()) {
+        void this.realtime.unsubscribe();
+        this.remoteLocations.set([]);
       }
+
       const sharing = this.isSharing();
       if (sharing && user && (user.role === 'driver' || user.role === 'student')) {
         this.startBroadcasting();
@@ -72,40 +78,20 @@ export class LocationService implements OnDestroy {
   }
 
   async refreshRemoteLocations(): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
-    const { data, error } = await client
-      .from('locations')
-      .select('user_id, lat, lng, accuracy, is_active, updated_at, profiles(full_name, role)');
-    if (error || !data) return;
-
-    const currentUser = this.auth.currentUser();
-    this.remoteLocations.set(
-      (data as Array<Record<string, unknown>>)
-        .filter((row) => !(currentUser?.role === 'student' && String(row['user_id']) === currentUser.id))
-        .map((row) => {
-        const prof = row['profiles'] as { full_name?: string; role?: UserRole } | null;
-        const fullName = prof?.full_name ?? 'RService User';
-        return {
-          userId: String(row['user_id']),
-          fullName,
-          initials: getInitials(fullName),
-          role: prof?.role ?? 'student',
-          lat: Number(row['lat']),
-          lng: Number(row['lng']),
-          accuracy: row['accuracy'] != null ? Number(row['accuracy']) : null,
-          updatedAt: String(row['updated_at']),
-          isActive: Boolean(row['is_active']),
-        };
-      }),
-    );
+    if (!this.api.isConfigured() || !this.api.session()) return;
+    try {
+      const res = await this.api.request<{ locations: LiveLocation[] }>('locations');
+      this.remoteLocations.set(res.locations ?? []);
+    } catch {
+      // Ignore transient refresh errors
+    }
   }
 
   async toggleSharing(enabled: boolean): Promise<void> {
     const user = this.auth.currentUser();
     if (!user) return;
 
-    if (!this.supabase.isConfigured() || !this.supabase.client) {
+    if (!this.api.isConfigured()) {
       this.demo.toggleLocationSharing(user.id, enabled);
       if (enabled) {
         await this.captureAndPublishOnce();
@@ -117,27 +103,31 @@ export class LocationService implements OnDestroy {
       return;
     }
 
-    const { error } = await this.supabase.client.rpc('toggle_location_sharing', {
-      p_enabled: enabled,
-    });
-    if (error) {
+    try {
+      const res = await this.api.request<{
+        isSharingLocation: boolean;
+        locations: LiveLocation[];
+      }>('locations/toggle', {
+        method: 'POST',
+        body: { enabled },
+      });
+      this.remoteLocations.set(res.locations ?? []);
+      await this.auth.refreshCurrentProfile();
+      if (enabled) {
+        await this.captureAndPublishOnce();
+      }
+      this.toast.show(
+        enabled ? 'Live location sharing enabled' : 'Live location sharing turned off',
+        'info',
+      );
+    } catch {
       this.toast.show('Could not update location sharing state', 'error');
-      return;
     }
-    await this.auth.refreshCurrentProfile();
-    if (enabled) {
-      await this.captureAndPublishOnce();
-    }
-    await this.refreshRemoteLocations();
-    this.toast.show(
-      enabled ? 'Live location sharing enabled' : 'Live location sharing turned off',
-      'info',
-    );
   }
 
   async simulateStepForDemo(): Promise<void> {
     const user = this.auth.currentUser();
-    if (!user || this.supabase.isConfigured()) return;
+    if (!user || this.api.isConfigured()) return;
     const current = this.demo.getVisibleLocations(user.id).find((l) => l.userId === user.id);
     const baseLat = current?.lat ?? environment.rshs3Center.lat;
     const baseLng = current?.lng ?? environment.rshs3Center.lng;
@@ -166,20 +156,20 @@ export class LocationService implements OnDestroy {
       // Browser/desktop fallback to RSHS III coordinates when GPS permission is unavailable
     }
 
-    if (!this.supabase.isConfigured() || !this.supabase.client) {
+    if (!this.api.isConfigured()) {
       this.demo.upsertLocation(user.id, lat, lng, accuracy);
       return;
     }
 
-    await this.supabase.client.from('locations').upsert({
-      user_id: user.id,
-      lat,
-      lng,
-      accuracy,
-      is_active: true,
-      updated_at: new Date().toISOString(),
-    });
-    await this.refreshRemoteLocations();
+    try {
+      const res = await this.api.request<{ locations: LiveLocation[] }>('locations', {
+        method: 'PUT',
+        body: { lat, lng, accuracy },
+      });
+      this.remoteLocations.set(res.locations ?? []);
+    } catch {
+      // Ignore transient location publish failures
+    }
   }
 
   private startBroadcasting(): void {
