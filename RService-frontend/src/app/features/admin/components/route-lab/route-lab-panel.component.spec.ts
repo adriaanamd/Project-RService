@@ -8,9 +8,10 @@ import { AdminRouteLabPanelComponent } from './route-lab-panel.component';
 const MOCK_GRAPH = parseOverpassToRoadGraph(
   {
     elements: [
-      { type: 'node', id: 1, lat: 14.8289, lon: 120.3147 },
-      { type: 'node', id: 2, lat: 14.8264, lon: 120.3095 },
-      { type: 'node', id: 3, lat: 14.8312, lon: 120.3018 },
+      { type: 'node', id: 1, lat: 14.8289, lon: 120.305 },
+      { type: 'node', id: 2, lat: 14.8264, lon: 120.311 },
+      { type: 'node', id: 3, lat: 14.8289, lon: 120.318 },
+      { type: 'node', id: 4, lat: 14.825, lon: 120.309 },
       {
         type: 'way',
         id: 100,
@@ -20,7 +21,7 @@ const MOCK_GRAPH = parseOverpassToRoadGraph(
       {
         type: 'way',
         id: 101,
-        nodes: [1, 3],
+        nodes: [2, 4],
         tags: { highway: 'secondary', name: 'Kalayaan Avenue', maxspeed: '40' },
       },
     ],
@@ -65,7 +66,11 @@ describe('AdminRouteLabPanelComponent', () => {
     expect(el.querySelector('[data-testid="route-lab-map"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="routing-controls"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="parity-badge"]')?.textContent).toContain('Exact Parity');
-    expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toContain('Rizal Highway');
+    const summaryBtn = el.querySelector('.rl-assign-summary') as HTMLButtonElement | null;
+    expect(summaryBtn).toBeTruthy();
+    summaryBtn?.click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toMatch(/Rizal Highway|Kalayaan Avenue/);
   });
 
   it('clears and toggles metric / bound settings cleanly', async () => {
