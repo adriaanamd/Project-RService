@@ -26,6 +26,7 @@ RService/
   - **Users & Roster:** Role/status filtering, instant global search, user CRUD modals (`admin-users` Edge Function), student-to-shuttle capacity enforcement, and CSV export
   - **Fleet & Capacity:** Live vehicle telemetry map, plate/body editor, per-shuttle seat cap controls, and student roster chips
   - **Ride Operations, Parent Links, & Feedback:** Full boarding log (`Pick Up` / `Drop` / `Absent`), guardian link approval queue, driver star ratings, Data Privacy Act consents, and audit logs
+- **Pure Supabase Edge Function Backend (`VITE_API_BASE_URL`):** Zero direct database queries in the Angular frontend; all authentication, tracking, messaging, boarding, feedback, sync, and coordinator operations execute inside Deno Edge Functions backed by Supabase Auth, PostgreSQL RPCs, and Row Level Security (RLS).
 - **Row Level Security (RLS):** Default-deny policies protecting minor location data at the PostgreSQL level.
 
 ## Getting Started

@@ -1,6 +1,10 @@
 # RService Frontend (Angular + Capacitor)
 
-Mobile-first Angular client reconstructing **RService** from the June 2023 Capstone paper and July 2023 I3 study, backed by Supabase PostgreSQL & Realtime (with an offline-capable local demo store when Supabase environment keys are unset).
+Mobile-first Angular client reconstructing **RService** from the June 2023 Capstone paper and July 2023 I3 study, communicating exclusively with Supabase Edge Functions via `VITE_API_BASE_URL` (with an offline-capable local demo store when running under `jsdom` unit tests or without `VITE_API_BASE_URL`).
+
+## Environment Configuration
+
+Copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to your Supabase Edge Functions base URL (e.g. `https://<project-ref>.supabase.co/functions/v1` or `http://127.0.0.1:54321/functions/v1`). `scripts/sync-env.mjs` syncs `VITE_API_BASE_URL` automatically before `start`, `build`, and `test`.
 
 ## Scripts
 
