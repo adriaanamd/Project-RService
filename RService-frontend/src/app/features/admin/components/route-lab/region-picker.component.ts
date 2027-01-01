@@ -10,7 +10,7 @@ import {
   standalone: true,
   template: `
     <section class="rl-region-bar" data-testid="route-region-picker">
-      <div class="rl-region-chips" role="tablist" aria-label="World road network regions">
+      <div class="rl-region-chips" role="tablist" aria-label="Bataan, Zambales, and Pampanga service zones">
         @for (region of presets; track region.id) {
           <button
             type="button"
