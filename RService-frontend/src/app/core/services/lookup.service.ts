@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
+import { ApiClientService } from './api-client.service';
 import { DemoStoreService } from './demo-store.service';
-import { SupabaseService } from './supabase.service';
 
 export interface ServiceLookupResult {
   found: boolean;
@@ -10,14 +10,14 @@ export interface ServiceLookupResult {
 
 @Injectable({ providedIn: 'root' })
 export class LookupService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiClientService);
   private readonly demo = inject(DemoStoreService);
 
   async lookupServiceCode(code: string): Promise<ServiceLookupResult> {
     const clean = code.trim();
     if (!clean) return { found: false };
 
-    if (!this.supabase.isConfigured() || !this.supabase.client) {
+    if (!this.api.isConfigured()) {
       const db = this.demo.state();
       const drv = db.drivers.find((d) => d.serviceCode.toLowerCase() === clean.toLowerCase());
       if (!drv) return { found: false };
@@ -30,14 +30,13 @@ export class LookupService {
       };
     }
 
-    const { data, error } = await this.supabase.client.rpc('lookup_service_code', {
-      p_code: clean,
-    });
-    if (error || !data) return { found: false };
-    return {
-      found: Boolean(data.found),
-      driverName: data.driver_name,
-      slotsAvailable: data.slots_available,
-    };
+    try {
+      return await this.api.request<ServiceLookupResult>('services/lookup', {
+        method: 'GET',
+        query: { code: clean },
+      });
+    } catch {
+      return { found: false };
+    }
   }
 }
