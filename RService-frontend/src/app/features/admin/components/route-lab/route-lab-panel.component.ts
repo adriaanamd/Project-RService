@@ -32,6 +32,12 @@ import {
   RoutingPin,
   RoutingService,
 } from '../../../../core/routing/routing.service';
+import {
+  colorForStopKind,
+  RoutingStop,
+  STOP_KIND_META,
+  TripDirection,
+} from '../../../../core/routing/routing-stops';
 import { TracePlaybackController } from '../../../../core/routing/trace-playback.controller';
 import { RouteRegionPickerComponent } from './region-picker.component';
 import { RoutingAssignmentsComponent } from './routing-assignments.component';
@@ -68,6 +74,8 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
   readonly computation = signal<RoutingComputation | null>(null);
   readonly sources = signal<RoutingPin[]>([]);
   readonly targets = signal<RoutingPin[]>([]);
+  readonly savedStops = signal<RoutingStop[]>([]);
+  readonly tripDirection = signal<TripDirection>('multi_stop');
   readonly pickMode = signal<MapPickMode>('source');
   readonly metric = signal<CostMetric>('distance');
   readonly useBound = signal(false);
@@ -170,35 +178,47 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
   }
 
   onLoadFleetPins(): void {
-    const fleet = this.admin.fleetLocations();
-    const drivers: RoutingPin[] = fleet
-      .filter((loc) => loc.role === 'driver')
-      .map((loc) => ({
-        id: `src-${loc.userId}`,
-        label: loc.fullName,
-        initials: loc.initials,
-        lat: loc.lat,
-        lng: loc.lng,
-        kind: 'source',
-      }));
+    const region = this.activeRegion();
+    const stops = this.mergeFleetIntoStops(region.id);
+    this.savedStops.set(stops);
+    const shuttles = this.liveShuttlePins();
+    const { sources, targets } = this.routing.buildTripPins(
+      this.tripDirection(),
+      shuttles,
+      stops,
+    );
 
-    if (drivers.length === 0) {
-      this.seedDefaultPinsForViewport(this.activeRegion().bbox);
+    if (sources.length === 0) {
+      this.seedDefaultPinsForViewport(region.bbox);
       this.toast.show('No live driver GPS found; placed sample sources in viewport.', 'info');
     } else {
-      this.sources.set(drivers);
-      const students: RoutingPin[] = fleet
-        .filter((loc) => loc.role === 'student')
-        .map((loc) => ({
-          id: `tgt-${loc.userId}`,
-          label: loc.fullName,
-          initials: loc.initials,
-          lat: loc.lat,
-          lng: loc.lng,
-          kind: 'target',
-        }));
-      this.targets.set(students.length > 0 ? students : this.defaultTargets(this.activeRegion().bbox));
+      this.sources.set(sources);
+      this.targets.set(targets.length > 0 ? targets : this.defaultTargets(region.bbox));
     }
+    void this.runRouting();
+  }
+
+  onTripDirectionChange(direction: TripDirection): void {
+    this.tripDirection.set(direction);
+    const stops = this.savedStops();
+    if (stops.length === 0) return;
+    const { sources, targets } = this.routing.buildTripPins(
+      direction,
+      this.liveShuttlePins(),
+      stops,
+    );
+    this.sources.set(sources);
+    this.targets.set(targets);
+    void this.runRouting();
+  }
+
+  onRemoveTarget(targetId: string): void {
+    this.targets.update((list) => list.filter((t) => t.id !== targetId));
+    this.savedStops.update((list) => {
+      const next = list.filter((s) => s.id !== targetId);
+      this.routing.persistCustomStops(next);
+      return next;
+    });
     void this.runRouting();
   }
 
@@ -207,6 +227,46 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
     this.targets.set([]);
     this.computation.set(null);
     this.tracePlayer.load([]);
+  }
+
+  private liveShuttlePins(): RoutingPin[] {
+    if (this.activeRegion().id !== 'rshs3-olongapo') return [];
+    return this.admin
+      .fleetLocations()
+      .filter((loc) => loc.role === 'driver')
+      .map((loc) => ({
+        id: `src-${loc.userId}`,
+        label: loc.fullName,
+        initials: loc.initials,
+        lat: loc.lat,
+        lng: loc.lng,
+        kind: 'source' as const,
+        stopKind: 'shuttle' as const,
+      }));
+  }
+
+  private mergeFleetIntoStops(regionId: string): RoutingStop[] {
+    const base = this.routing.getStopsForRegion(regionId);
+    if (regionId !== 'rshs3-olongapo') return base;
+    const liveStudents: RoutingStop[] = this.admin
+      .fleetLocations()
+      .filter((loc) => loc.role === 'student')
+      .filter(
+        (loc) =>
+          !base.some(
+            (s) => Math.abs(s.lat - loc.lat) < 0.0002 && Math.abs(s.lng - loc.lng) < 0.0002,
+          ),
+      )
+      .map((loc) => ({
+        id: `stop-live-home-${loc.userId}`,
+        regionId,
+        label: `${loc.fullName} (Home)`,
+        initials: loc.initials,
+        kind: 'student_home' as const,
+        lat: loc.lat,
+        lng: loc.lng,
+      }));
+    return [...base, ...liveStudents];
   }
 
   async runRouting(): Promise<void> {
@@ -221,6 +281,7 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
           metric: this.metric(),
           bound: this.useBound() ? this.boundValue() : null,
           useConstantDegree: this.useConstantDegree(),
+          tripDirection: this.tripDirection(),
           recordTrace: true,
           compareWithDijkstra: true,
           maxTraceEvents: 400,
@@ -237,8 +298,17 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
     try {
       const net = await this.routing.loadRegion(region);
       this.network.set(net);
-      if (region.id === 'rshs3-olongapo' && this.admin.fleetLocations().length > 0) {
-        this.onLoadFleetPins();
+      const stops = this.mergeFleetIntoStops(region.id);
+      this.savedStops.set(stops);
+      if (stops.length > 0) {
+        const { sources, targets } = this.routing.buildTripPins(
+          this.tripDirection(),
+          this.liveShuttlePins(),
+          stops,
+        );
+        this.sources.set(sources);
+        this.targets.set(targets);
+        await this.runRouting();
       } else {
         this.seedDefaultPinsForViewport(region.bbox);
         await this.runRouting();
@@ -285,27 +355,30 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
     return [
       {
         id: 'tgt-seed-1',
-        label: 'Stop 1',
-        initials: 'T1',
+        label: 'Pickup Zone 1',
+        initials: 'P1',
         lat: bbox.south + latSpan * 0.28,
         lng: bbox.west + lngSpan * 0.44,
         kind: 'target',
+        stopKind: 'pickup_zone',
       },
       {
         id: 'tgt-seed-2',
-        label: 'Stop 2',
-        initials: 'T2',
+        label: 'Student Home 1',
+        initials: 'H1',
         lat: bbox.south + latSpan * 0.74,
         lng: bbox.west + lngSpan * 0.52,
         kind: 'target',
+        stopKind: 'student_home',
       },
       {
         id: 'tgt-seed-3',
-        label: 'Stop 3',
-        initials: 'T3',
+        label: 'Drop-off Zone 1',
+        initials: 'D1',
         lat: bbox.south + latSpan * 0.35,
         lng: bbox.west + lngSpan * 0.78,
         kind: 'target',
+        stopKind: 'dropoff_zone',
       },
     ];
   }
@@ -339,23 +412,42 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
             ...list,
             {
               id: `src-user-${seq}`,
-              label: `Source ${list.length + 1}`,
+              label: `Shuttle ${list.length + 1}`,
               initials: `S${list.length + 1}`,
               lat: ev.latlng.lat,
               lng: ev.latlng.lng,
               kind: 'source',
+              stopKind: 'shuttle',
             },
           ]);
         } else {
+          const meta = STOP_KIND_META[mode];
+          const count = this.targets().filter((t) => t.stopKind === mode).length + 1;
+          const newStop: RoutingStop = {
+            id: `stop-custom-${mode}-${seq}`,
+            regionId: this.activeRegion().id,
+            label: `${meta.label} ${count}`,
+            initials: `${meta.badgePrefix}${count}`,
+            kind: mode,
+            lat: ev.latlng.lat,
+            lng: ev.latlng.lng,
+            isCustom: true,
+          };
+          this.savedStops.update((list) => {
+            const next = [...list, newStop];
+            this.routing.persistCustomStops(next);
+            return next;
+          });
           this.targets.update((list) => [
             ...list,
             {
-              id: `tgt-user-${seq}`,
-              label: `Target ${list.length + 1}`,
-              initials: `T${list.length + 1}`,
-              lat: ev.latlng.lat,
-              lng: ev.latlng.lng,
+              id: newStop.id,
+              label: newStop.label,
+              initials: newStop.initials,
+              lat: newStop.lat,
+              lng: newStop.lng,
               kind: 'target',
+              stopKind: mode,
             },
           ]);
         }
@@ -422,14 +514,16 @@ export class AdminRouteLabPanelComponent implements AfterViewInit, OnDestroy {
 
     this.targets().forEach((tgt, idx) => {
       const badge = escapeHtml(tgt.initials || `T${idx + 1}`);
+      const color = colorForStopKind(tgt.stopKind);
+      const kindLabel = tgt.stopKind ? STOP_KIND_META[tgt.stopKind].label : 'Target';
       const icon = L.divIcon({
         className: 'rl-pin-host',
-        html: `<div class="rl-pin rl-pin--target">${badge}</div>`,
+        html: `<div class="rl-pin rl-pin--target" style="background:${color}">${badge}</div>`,
         iconSize: [30, 22],
         iconAnchor: [15, 11],
       });
       L.marker([tgt.lat, tgt.lng], { icon })
-        .bindTooltip(`Target: ${escapeHtml(tgt.label)}`, { direction: 'top' })
+        .bindTooltip(`${escapeHtml(kindLabel)}: ${escapeHtml(tgt.label)}`, { direction: 'top' })
         .addTo(this.pinLayer!);
     });
   }

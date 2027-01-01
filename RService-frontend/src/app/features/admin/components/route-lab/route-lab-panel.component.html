@@ -33,6 +33,22 @@
           </span>
         }
         <span class="rl-legend-item">
+          <span class="rl-swatch" style="background:#1d4ed8"></span>
+          Campus
+        </span>
+        <span class="rl-legend-item">
+          <span class="rl-swatch" style="background:#7c3aed"></span>
+          Student Home
+        </span>
+        <span class="rl-legend-item">
+          <span class="rl-swatch" style="background:#d97706"></span>
+          Pickup Zone
+        </span>
+        <span class="rl-legend-item">
+          <span class="rl-swatch" style="background:#be123c"></span>
+          Drop-off Zone
+        </span>
+        <span class="rl-legend-item">
           <span class="rl-swatch rl-swatch--pivot"></span>
           Pivot (P)
         </span>
@@ -42,6 +58,7 @@
 
   <app-routing-controls
     [pickMode]="pickMode()"
+    [tripDirection]="tripDirection()"
     [metric]="metric()"
     [useBound]="useBound()"
     [boundValue]="boundValue()"
@@ -54,6 +71,7 @@
     [tracePlaying]="tracePlayer.isPlaying()"
     [currentTraceEvent]="tracePlayer.currentEvent()"
     (pickModeChange)="pickMode.set($event)"
+    (tripDirectionChange)="onTripDirectionChange($event)"
     (metricChange)="onMetricChange($event)"
     (useBoundChange)="useBound.set($event); runRouting()"
     (boundValueChange)="boundValue.set($event)"
@@ -71,6 +89,9 @@
 
   <div class="rl-results-grid">
     <app-routing-metrics [computation]="computation()" />
-    <app-routing-assignments [assignments]="computation()?.assignments ?? []" />
+    <app-routing-assignments
+      [assignments]="computation()?.assignments ?? []"
+      (removeTarget)="onRemoveTarget($event)"
+    />
   </div>
 </section>

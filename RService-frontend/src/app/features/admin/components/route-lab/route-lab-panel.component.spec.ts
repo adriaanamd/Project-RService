@@ -71,6 +71,16 @@ describe('AdminRouteLabPanelComponent', () => {
     summaryBtn?.click();
     fixture.detectChanges();
     expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toMatch(/Rizal Highway|Kalayaan Avenue/);
+    expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toContain('Home');
+    expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toContain('Pickup');
+    expect(el.querySelector('[data-testid="routing-assignments"]')?.textContent).toContain('Drop-off');
+
+    fixture.componentInstance.onTripDirectionChange('to_home');
+    await fixture.whenStable();
+    await new Promise((r) => setTimeout(r, 30));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.tripDirection()).toBe('to_home');
+    expect(fixture.componentInstance.targets().every((t) => t.stopKind === 'student_home' || t.stopKind === 'dropoff_zone')).toBe(true);
   });
 
   it('clears and toggles metric / bound settings cleanly', async () => {

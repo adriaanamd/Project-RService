@@ -1,8 +1,15 @@
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BmsspTraceEvent, CostMetric } from '../../../../core/routing/bmssp/bmssp.types';
+import { TripDirection } from '../../../../core/routing/routing-stops';
 
-export type MapPickMode = 'source' | 'target' | 'none';
+export type MapPickMode =
+  | 'source'
+  | 'student_home'
+  | 'pickup_zone'
+  | 'dropoff_zone'
+  | 'campus'
+  | 'none';
 
 export interface LayerToggles {
   showRoads: boolean;
@@ -18,23 +25,73 @@ export interface LayerToggles {
   template: `
     <div class="rl-controls" data-testid="routing-controls">
       <div class="rl-group">
-        <span class="rl-label">Map Click Mode</span>
-        <div class="rl-seg">
+        <span class="rl-label">Trip Mode &amp; Click Pin Type</span>
+        <div class="rl-seg" data-testid="trip-direction-selector">
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'multi_stop'"
+            (click)="tripDirectionChange.emit('multi_stop')"
+          >
+            All Stops
+          </button>
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'to_school'"
+            data-testid="trip-to-school-btn"
+            (click)="tripDirectionChange.emit('to_school')"
+          >
+            Pickup → School
+          </button>
+          <button
+            type="button"
+            [class.is-active]="tripDirection() === 'to_home'"
+            data-testid="trip-to-home-btn"
+            (click)="tripDirectionChange.emit('to_home')"
+          >
+            Dismissal → Homes
+          </button>
+        </div>
+
+        <div class="rl-pick-grid">
           <button
             type="button"
             [class.is-active]="pickMode() === 'source'"
             data-testid="pick-source-btn"
             (click)="pickModeChange.emit('source')"
           >
-            + Source (S)
+            + Shuttle (S)
           </button>
           <button
             type="button"
-            [class.is-active]="pickMode() === 'target'"
-            data-testid="pick-target-btn"
-            (click)="pickModeChange.emit('target')"
+            [class.is-active]="pickMode() === 'student_home'"
+            data-testid="pick-home-btn"
+            (click)="pickModeChange.emit('student_home')"
           >
-            + Target
+            + Home
+          </button>
+          <button
+            type="button"
+            [class.is-active]="pickMode() === 'pickup_zone'"
+            data-testid="pick-pickup-btn"
+            (click)="pickModeChange.emit('pickup_zone')"
+          >
+            + Pickup Zone
+          </button>
+          <button
+            type="button"
+            [class.is-active]="pickMode() === 'dropoff_zone'"
+            data-testid="pick-dropoff-btn"
+            (click)="pickModeChange.emit('dropoff_zone')"
+          >
+            + Drop-off Zone
+          </button>
+          <button
+            type="button"
+            [class.is-active]="pickMode() === 'campus'"
+            data-testid="pick-campus-btn"
+            (click)="pickModeChange.emit('campus')"
+          >
+            + Campus
           </button>
           <button
             type="button"
@@ -46,7 +103,7 @@ export interface LayerToggles {
         </div>
         <div class="rl-quick-row">
           <button type="button" class="rl-btn-sm" (click)="loadFleetPins.emit()">
-            Use Fleet GPS
+            Fleet + Stops
           </button>
           <button type="button" class="rl-btn-sm" (click)="clearPins.emit()">
             Clear Pins
@@ -225,6 +282,26 @@ export interface LayerToggles {
       background: #205873;
       color: #fff;
     }
+    .rl-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .rl-pick-grid button {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      padding: 5px 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+    .rl-pick-grid button.is-active {
+      background: #205873;
+      border-color: #205873;
+      color: #fff;
+    }
     .rl-quick-row {
       display: flex;
       gap: 6px;
@@ -321,6 +398,7 @@ export interface LayerToggles {
 })
 export class RoutingControlsComponent {
   readonly pickMode = input<MapPickMode>('source');
+  readonly tripDirection = input<TripDirection>('multi_stop');
   readonly metric = input<CostMetric>('distance');
   readonly useBound = input(false);
   readonly boundValue = input(2500);
@@ -339,6 +417,7 @@ export class RoutingControlsComponent {
   readonly currentTraceEvent = input<BmsspTraceEvent | null>(null);
 
   readonly pickModeChange = output<MapPickMode>();
+  readonly tripDirectionChange = output<TripDirection>();
   readonly metricChange = output<CostMetric>();
   readonly useBoundChange = output<boolean>();
   readonly boundValueChange = output<number>();

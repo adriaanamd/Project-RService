@@ -1,5 +1,6 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { formatDistance, formatDuration } from '../../../../core/routing/bmssp/geo.util';
+import { colorForStopKind, formatStopKindLabel } from '../../../../core/routing/routing-stops';
 import { RoutingAssignment } from '../../../../core/routing/routing.service';
 
 @Component({
@@ -14,30 +15,49 @@ import { RoutingAssignment } from '../../../../core/routing/routing.service';
 
       @for (item of assignments(); track item.target.id) {
         <div class="rl-assign-row">
-          <button
-            type="button"
-            class="rl-assign-summary"
-            (click)="toggleExpand(item.target.id)"
-          >
-            <div>
-              <strong>{{ item.target.label }}</strong>
-              <span class="rl-sub">
-                @if (item.path.reachable && item.assignedSource) {
-                  Assigned to <b>{{ item.assignedSource.label }}</b>
+          <div class="rl-assign-line">
+            <button
+              type="button"
+              class="rl-assign-summary"
+              (click)="toggleExpand(item.target.id)"
+            >
+              <div>
+                <div class="rl-title-row">
+                  <strong>{{ item.target.label }}</strong>
+                  <span
+                    class="rl-kind-badge"
+                    [style.background]="colorForKind(item.target.stopKind)"
+                  >
+                    {{ labelForKind(item.target.stopKind) }}
+                  </span>
+                </div>
+                <span class="rl-sub">
+                  @if (item.path.reachable && item.assignedSource) {
+                    Assigned to <b>{{ item.assignedSource.label }}</b>
+                  } @else {
+                    Unreachable within current bound B
+                  }
+                </span>
+              </div>
+              <div class="rl-assign-stats">
+                @if (item.path.reachable) {
+                  <span class="rl-dist">{{ formatDist(item.path.distanceMeters) }}</span>
+                  <span class="rl-eta">{{ formatDur(item.path.durationSeconds) }}</span>
                 } @else {
-                  Unreachable within current bound B
+                  <span class="rl-unreach">Out of bound</span>
                 }
-              </span>
-            </div>
-            <div class="rl-assign-stats">
-              @if (item.path.reachable) {
-                <span class="rl-dist">{{ formatDist(item.path.distanceMeters) }}</span>
-                <span class="rl-eta">{{ formatDur(item.path.durationSeconds) }}</span>
-              } @else {
-                <span class="rl-unreach">Out of bound</span>
-              }
-            </div>
-          </button>
+              </div>
+            </button>
+            <button
+              type="button"
+              class="rl-remove-btn"
+              title="Remove stop"
+              aria-label="Remove stop"
+              (click)="removeTarget.emit(item.target.id)"
+            >
+              ✕
+            </button>
+          </div>
 
           @if (expandedId() === item.target.id && item.path.steps.length > 0) {
             <ol class="rl-steps">
@@ -86,8 +106,13 @@ import { RoutingAssignment } from '../../../../core/routing/routing.service';
       border-top: 1px solid #f1f5f9;
       padding: 4px 0;
     }
+    .rl-assign-line {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
     .rl-assign-summary {
-      width: 100%;
+      flex: 1;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -98,10 +123,35 @@ import { RoutingAssignment } from '../../../../core/routing/routing.service';
       text-align: left;
       cursor: pointer;
     }
+    .rl-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .rl-assign-summary strong {
-      display: block;
       font-size: 12.5px;
       color: #1e293b;
+    }
+    .rl-kind-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .rl-remove-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 4px;
+      cursor: pointer;
+    }
+    .rl-remove-btn:hover {
+      color: #dc2626;
     }
     .rl-sub {
       display: block;
@@ -155,10 +205,13 @@ import { RoutingAssignment } from '../../../../core/routing/routing.service';
 })
 export class RoutingAssignmentsComponent {
   readonly assignments = input<readonly RoutingAssignment[]>([]);
+  readonly removeTarget = output<string>();
   readonly expandedId = signal<string | null>(null);
 
   formatDist = formatDistance;
   formatDur = formatDuration;
+  labelForKind = formatStopKindLabel;
+  colorForKind = colorForStopKind;
 
   toggleExpand(id: string): void {
     this.expandedId.update((cur) => (cur === id ? null : id));
