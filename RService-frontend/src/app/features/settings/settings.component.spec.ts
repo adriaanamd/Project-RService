@@ -33,4 +33,23 @@ describe('SettingsComponent (S10)', () => {
     expect(el.querySelector('[data-testid="terms-privacy-row"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
   });
+
+  it('requires confirmation before signing out and triple-confirm before deleting account', () => {
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const store = TestBed.inject(DemoStoreService);
+
+    // Clicking logout opens confirmation modal without signing out immediately
+    (el.querySelector('[data-testid="logout-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Sign Out of RService?');
+    expect(store.getCurrentUser()).not.toBeNull();
+
+    // Opening Delete Account triggers the 3-step modal
+    (el.querySelector('[data-testid="delete-account-btn"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="triple-confirm-modal"]')).toBeTruthy();
+    expect(el.textContent).toContain('Step 1 of 3');
+  });
 });

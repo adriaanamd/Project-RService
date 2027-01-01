@@ -26,4 +26,18 @@ describe('TransactionsComponent (S7)', () => {
     expect(el.textContent).toContain('History Logs');
     expect(el.querySelector('[data-testid="leave-service-btn"]')).toBeTruthy();
   });
+
+  it('opens confirmation modal before marking student absent via NOT RIDING', () => {
+    const fixture = TestBed.createComponent(TransactionsComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const btn = el.querySelector('[data-testid="mark-absent-btn"]') as HTMLButtonElement;
+    expect(btn).toBeTruthy();
+    btn.click();
+    fixture.detectChanges();
+
+    expect(el.textContent).toContain('Report Not Riding Today?');
+    expect(el.querySelector('[data-testid="confirm-modal-accept"]')).toBeTruthy();
+  });
 });
