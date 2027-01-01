@@ -1,0 +1,181 @@
+<div class="rs-overview-grid" data-testid="admin-overview-panel">
+  <!-- Live Telemetry & Active Shuttles -->
+  <section class="rs-card rs-span-two">
+    <div class="rs-card-head">
+      <div>
+        <h2>Live Fleet Dispatch &amp; Seat Utilization</h2>
+        <p>Active GPS positions around RSHS III alongside real-time vehicle occupancy.</p>
+      </div>
+      <div class="rs-head-metrics">
+        <span class="rs-badge rs-badge--driver rs-num-tabular">
+          {{ utilizationPct() }}% Fleet Occupancy ({{ admin.stats().assignedStudents }}/{{ totalFleetSeats() }} seats)
+        </span>
+        <button type="button" class="rs-btn-xs" (click)="navigateTab.emit('fleet')">
+          Manage Fleet
+        </button>
+      </div>
+    </div>
+
+    <div class="rs-dispatch-split">
+      <app-admin-fleet-map
+        [locations]="admin.fleetLocations()"
+        [focusedDriverId]="focusedDriverId()"
+        [heightPx]="280"
+        (driverSelected)="focusedDriverId.set($event)"
+      />
+
+      <div class="rs-shuttle-list">
+        @for (d of drivers(); track d.id) {
+          <div
+            class="rs-shuttle-row"
+            [class.is-focused]="focusedDriverId() === d.id"
+            (click)="focusedDriverId.set(d.id)"
+          >
+            <div class="rs-shuttle-top">
+              <div>
+                <strong>{{ d.fullName }}</strong>
+                <span class="rs-meta-sub">
+                  <span class="rs-code-chip">{{ d.serviceCode }}</span>
+                  {{ d.plateNumber || 'No plate' }} · {{ d.bodyNumber || 'No body #' }}
+                </span>
+              </div>
+              @if (d.isSharingLocation) {
+                <span class="rs-badge rs-badge--success">Live GPS</span>
+              } @else {
+                <span class="rs-badge rs-badge--neutral">Offline</span>
+              }
+            </div>
+
+            <div class="rs-shuttle-bar-row">
+              <div class="rs-bar-track">
+                <div
+                  class="rs-bar-fill"
+                  [style.width.%]="driverPct(d.id, d.maxStudents)"
+                ></div>
+              </div>
+              <span class="rs-num-tabular">
+                {{ driverStudentCount(d.id) }}/{{ d.maxStudents ?? 7 }}
+              </span>
+            </div>
+          </div>
+        } @empty {
+          <div class="rs-empty-state">No registered shuttles found.</div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Pending Parent Approvals & Unassigned Dispatch Queue -->
+  <section class="rs-card">
+    <div class="rs-card-head">
+      <div>
+        <h2>Action Queue</h2>
+        <p>Pending guardian approvals and students awaiting shuttle assignment.</p>
+      </div>
+      <button type="button" class="rs-btn-xs" (click)="navigateTab.emit('links')">
+        All Links
+      </button>
+    </div>
+
+    <div class="rs-queue-section">
+      <div class="rs-queue-heading">
+        <span>Pending Parent Links</span>
+        <strong class="rs-num-tabular">{{ pendingLinks().length }}</strong>
+      </div>
+      @for (link of pendingLinks(); track link.id) {
+        <div class="rs-queue-item">
+          <div>
+            <strong>{{ link.parentName }}</strong>
+            <span class="rs-meta-sub">Requesting link to {{ link.studentName }}</span>
+          </div>
+          <div class="rs-row-actions">
+            <button
+              type="button"
+              class="rs-btn-xs is-approve"
+              (click)="respondLink(link.id, 'approved')"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              class="rs-btn-xs is-danger"
+              (click)="respondLink(link.id, 'rejected')"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      } @empty {
+        <p class="rs-queue-empty">No pending parent link requests.</p>
+      }
+    </div>
+
+    <div class="rs-queue-section">
+      <div class="rs-queue-heading">
+        <span>Unassigned Students</span>
+        <strong class="rs-num-tabular">{{ unassignedStudents().length }}</strong>
+      </div>
+      @for (stu of unassignedStudents(); track stu.id) {
+        <div class="rs-queue-item">
+          <div>
+            <strong>{{ stu.fullName }}</strong>
+            <span class="rs-meta-sub">{{ stu.gradeSection || stu.userCode }}</span>
+          </div>
+          <select
+            class="rs-select-sm"
+            aria-label="Quick assign student"
+            [ngModel]="''"
+            (ngModelChange)="assignStudent(stu.id, $event)"
+          >
+            <option value="">Assign shuttle...</option>
+            @for (d of drivers(); track d.id) {
+              <option [value]="d.id">
+                {{ d.fullName }} ({{ driverStudentCount(d.id) }}/{{ d.maxStudents ?? 7 }})
+              </option>
+            }
+          </select>
+        </div>
+      } @empty {
+        <p class="rs-queue-empty">All registered students are assigned to shuttles.</p>
+      }
+    </div>
+  </section>
+
+  <!-- Recent Boarding & Operations Feed -->
+  <section class="rs-card">
+    <div class="rs-card-head">
+      <div>
+        <h2>Recent Boarding Activity</h2>
+        <p>Latest Pick Up, Drop, and Absent transmissions across all routes.</p>
+      </div>
+      <button type="button" class="rs-btn-xs" (click)="navigateTab.emit('rides')">
+        Full Log
+      </button>
+    </div>
+
+    <div class="rs-activity-list">
+      @for (evt of recentRides(); track evt.id) {
+        <div class="rs-activity-row">
+          <div class="rs-activity-main">
+            @if (evt.type === 'pickup') {
+              <span class="rs-badge rs-badge--success">Pick Up</span>
+            } @else if (evt.type === 'drop') {
+              <span class="rs-badge rs-badge--driver">Drop</span>
+            } @else {
+              <span class="rs-badge rs-badge--danger">Absent</span>
+            }
+            <div>
+              <strong>{{ evt.studentName || 'Student' }}</strong>
+              <span class="rs-meta-sub">
+                {{ evt.driverName || 'Driver' }}{{ evt.note ? ' · ' + evt.note : '' }}
+              </span>
+            </div>
+          </div>
+          <span class="rs-meta-sub rs-num-tabular">{{ evt.createdAt | date: 'shortTime' }}</span>
+        </div>
+      } @empty {
+        <div class="rs-empty-state">No ride activity recorded yet.</div>
+      }
+    </div>
+  </section>
+</div>
