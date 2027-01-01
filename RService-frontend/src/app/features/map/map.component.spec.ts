@@ -29,5 +29,11 @@ describe('MapComponent (S4)', () => {
     expect(fixture.componentInstance.isFullscreen()).toBe(false);
     fixture.componentInstance.toggleFullscreen();
     expect(fixture.componentInstance.isFullscreen()).toBe(true);
+
+    expect(fixture.componentInstance.routingDrawerOpen()).toBe(false);
+    fixture.componentInstance.toggleRoutingDrawer();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.routingDrawerOpen()).toBe(true);
+    expect(el.querySelector('[data-testid="map-bmssp-drawer"]')).toBeTruthy();
   });
 });
