@@ -1,0 +1,23 @@
+{
+  "name": "project-rservice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root convenience scripts for RService (Angular + Capacitor frontend and Supabase backend)",
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "postinstall": "npm --prefix RService-frontend install && npm --prefix RService-backend install",
+    "install:all": "npm --prefix RService-frontend install && npm --prefix RService-backend install",
+    "start": "npm --prefix RService-frontend run start",
+    "build": "npm --prefix RService-frontend run build",
+    "watch": "npm --prefix RService-frontend run watch",
+    "test": "npm --prefix RService-frontend test -- --watch=false && npm --prefix RService-backend run test:rls && npm --prefix RService-backend run test:edge",
+    "test:frontend": "npm --prefix RService-frontend test -- --watch=false",
+    "test:e2e": "npm --prefix RService-frontend run test:e2e",
+    "test:rls": "npm --prefix RService-backend run test:rls",
+    "test:edge": "npm --prefix RService-backend run test:edge",
+    "cap:sync": "npm --prefix RService-frontend run cap:sync",
+    "db:start": "npm --prefix RService-backend run db:start",
+    "db:stop": "npm --prefix RService-backend run db:stop",
+    "db:reset": "npm --prefix RService-backend run db:reset"
+  }
+}
