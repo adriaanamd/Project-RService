@@ -88,4 +88,5 @@ Deno.test('routing Edge Function supports student homes and pickup/dropoff zones
   assertEquals(dismissal.snappedTargets[0].kind, 'student_home');
   assertEquals(dismissal.snappedTargets[1].kind, 'dropoff_zone');
   assert(dismissal.paths.every((p) => p.reachable));
+  assertEquals(dismissal.orderedTargetIndices.length, 2);
 });

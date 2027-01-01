@@ -69,6 +69,8 @@ export interface SolvedRoutingResponse {
     label: string;
   }>;
   paths: ReconstructedPath[];
+  /** Reachable destination indices ordered by ascending shortest-path travel cost. */
+  orderedTargetIndices: number[];
   voronoi: ReturnType<typeof summarizeVoronoiPartition>;
   pivotCoords: Array<[number, number]>;
   metrics: ReturnType<typeof runBmssp>['metrics'];
@@ -175,6 +177,11 @@ export function solveBmsspOnGraph(
   }
 
   const paths = reconstructPaths(graph, bmsspResult, targetVertices, bound);
+  const orderedTargetIndices = paths
+    .map((path, index) => ({ index, cost: path.totalCost, reachable: path.reachable }))
+    .filter((entry) => entry.reachable)
+    .sort((a, b) => a.cost - b.cost)
+    .map((entry) => entry.index);
   const voronoi = summarizeVoronoiPartition(graph, bmsspResult, bound);
   const pivotCoords: Array<[number, number]> = bmsspResult.pivotVertices
     .slice(0, 500)
@@ -188,6 +195,7 @@ export function solveBmsspOnGraph(
     snappedSources,
     snappedTargets,
     paths,
+    orderedTargetIndices,
     voronoi,
     pivotCoords,
     metrics: bmsspResult.metrics,
