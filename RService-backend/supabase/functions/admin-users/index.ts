@@ -57,24 +57,36 @@ Deno.serve(async (req: Request) => {
       }
 
       const uid = created.user.id;
-      await supabase.from('profiles').insert({
+      const { error: profErr } = await supabase.from('profiles').insert({
         id: uid,
         role: body.role,
         full_name: body.full_name.trim(),
       });
+      if (profErr) {
+        await supabase.auth.admin.deleteUser(uid);
+        return jsonResponse({ error: profErr.message }, 400, origin);
+      }
 
       if (body.role === 'driver') {
-        await supabase.from('drivers').insert({
+        const { error: drvErr } = await supabase.from('drivers').insert({
           user_id: uid,
           plate_number: body.plate_number ?? null,
           body_number: body.body_number ?? null,
           max_students: body.max_students ?? 7,
         });
+        if (drvErr) {
+          await supabase.auth.admin.deleteUser(uid);
+          return jsonResponse({ error: drvErr.message }, 400, origin);
+        }
       } else if (body.role === 'student') {
-        await supabase.from('students').insert({
+        const { error: stuErr } = await supabase.from('students').insert({
           user_id: uid,
           grade_section: body.grade_section ?? '',
         });
+        if (stuErr) {
+          await supabase.auth.admin.deleteUser(uid);
+          return jsonResponse({ error: stuErr.message }, 400, origin);
+        }
       }
 
       await supabase.from('audit_logs').insert({
