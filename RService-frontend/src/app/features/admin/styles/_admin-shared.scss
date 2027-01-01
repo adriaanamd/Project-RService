@@ -338,3 +338,44 @@
   color: #6b7680;
   margin-top: 2px;
 }
+
+@media (max-width: 640px) {
+  .rs-card {
+    padding: 14px;
+  }
+
+  .rs-card-head {
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+
+  .rs-toolbar,
+  .rs-toolbar-left,
+  .rs-toolbar-right {
+    width: 100%;
+  }
+
+  .rs-pill-group {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .rs-pill {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 6px 8px;
+  }
+
+  .rs-search-box {
+    width: 100%;
+
+    input {
+      width: 100%;
+    }
+  }
+
+  .rs-select-sm {
+    width: 100%;
+  }
+}

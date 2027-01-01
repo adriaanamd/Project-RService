@@ -110,3 +110,9 @@
     transform: scale(1.1);
   }
 }
+
+@media (max-width: 640px) {
+  .rs-fleet-map-frame {
+    max-height: 230px;
+  }
+}

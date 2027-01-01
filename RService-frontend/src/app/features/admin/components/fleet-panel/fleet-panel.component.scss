@@ -175,3 +175,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 640px) {
+  .rs-fleet-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .rs-cap-control input {
+    width: 100%;
+  }
+}
