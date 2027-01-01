@@ -6,6 +6,7 @@
 
 .rl-map-frame {
   position: relative;
+  isolation: isolate;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid #d5dfe5;
