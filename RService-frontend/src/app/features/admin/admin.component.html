@@ -283,6 +283,30 @@
           <strong class="rs-num-tabular">{{ admin.stats().pendingParentLinks }}</strong>
           <small>Guardian authorizations in queue</small>
         </article>
+
+        <article
+          class="rs-kpi-card rs-kpi-card--clickable"
+          [class.is-danger-card]="safety.stats().activeSos > 0"
+          data-testid="kpi-safety-alerts"
+          (click)="selectTab('safety')"
+        >
+          <div class="rs-kpi-label">
+            <span>Safety Alerts</span>
+            @if (safety.stats().activeSos > 0) {
+              <span class="rs-kpi-tag is-danger">SOS Active</span>
+            } @else if (safety.stats().activeWarnings > 0) {
+              <span class="rs-kpi-tag is-warn">Warning</span>
+            } @else {
+              <span class="rs-kpi-tag is-live">All Clear</span>
+            }
+          </div>
+          <strong class="rs-num-tabular">
+            {{ safety.stats().activeSos }} / {{ safety.stats().activeWarnings }}
+          </strong>
+          <small class="rs-num-tabular">
+            SOS / warnings · {{ safety.stats().occupantsAtRisk }} at risk
+          </small>
+        </article>
       </section>
 
       @switch (activeTab()) {

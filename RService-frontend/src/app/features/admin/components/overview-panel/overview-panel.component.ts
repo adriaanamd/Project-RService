@@ -8,6 +8,7 @@ import { ConfirmModalComponent } from '../../../../shared/components/confirm-mod
 import { TripleConfirmModalComponent } from '../../../../shared/components/triple-confirm-modal/triple-confirm-modal.component';
 import { AdminFleetMapComponent } from '../fleet-map/fleet-map.component';
 import { AdminOverviewChartsComponent } from '../overview-charts/overview-charts.component';
+import { AdminSafetyOverviewChartsComponent } from '../safety/safety-overview-charts.component';
 
 export type AdminSectionTab =
   | 'overview'
@@ -30,6 +31,7 @@ export type AdminSectionTab =
     TripleConfirmModalComponent,
     AdminFleetMapComponent,
     AdminOverviewChartsComponent,
+    AdminSafetyOverviewChartsComponent,
   ],
   templateUrl: './overview-panel.component.html',
   styleUrl: './overview-panel.component.scss',

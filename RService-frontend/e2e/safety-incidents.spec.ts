@@ -12,7 +12,9 @@ test.describe('Safety Incident Tracking & SOS Command Center', () => {
     await page.getByTestId('signin-btn').click();
 
     await expect(page).toHaveURL(/\/admin$/, { timeout: 15_000 });
-    await page.getByTestId('admin-tab-safety').click();
+    await expect(page.getByTestId('kpi-safety-alerts')).toBeVisible();
+    await expect(page.getByTestId('admin-safety-overview')).toBeVisible();
+    await page.getByTestId('overview-open-safety-btn').click();
     await expect(page.getByTestId('admin-safety-panel')).toBeVisible();
     await expect(page.getByTestId('safety-kpi-strip')).toBeVisible();
     await expect(page.getByTestId('safety-incident-list')).toBeVisible();

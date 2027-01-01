@@ -321,8 +321,27 @@
 
 .rs-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+}
+
+.rs-kpi-card--clickable {
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+
+  &:hover {
+    border-color: var(--rs-cyan-start);
+    box-shadow: 0 3px 10px rgba(32, 88, 115, 0.1);
+  }
+}
+
+.rs-kpi-card.is-danger-card {
+  border-top-color: #c62828;
+  background: #fff5f5;
+
+  strong {
+    color: #b71c1c;
+  }
 }
 
 .rs-kpi-card {
@@ -379,6 +398,11 @@
   &.is-warn {
     background: #fef6dc;
     color: #8f6400;
+  }
+
+  &.is-danger {
+    background: #fdecec;
+    color: #b71c1c;
   }
 }
 

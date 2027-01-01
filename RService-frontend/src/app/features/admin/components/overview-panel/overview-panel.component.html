@@ -1,6 +1,11 @@
 <div class="rs-overview-grid" data-testid="admin-overview-panel">
   <app-admin-overview-charts class="rs-span-two" />
 
+  <app-admin-safety-overview-charts
+    class="rs-span-two"
+    (openSafety)="navigateTab.emit('safety')"
+  />
+
   <!-- Live Telemetry & Active Shuttles -->
   <section class="rs-card rs-span-two">
     <div class="rs-card-head">
