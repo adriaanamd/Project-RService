@@ -9,6 +9,7 @@ import { ConfirmModalComponent } from '../../shared/components/confirm-modal/con
 import { AdminAuditPanelComponent } from './components/audit-panel/audit-panel.component';
 import { AdminFeedbackPanelComponent } from './components/feedback-panel/feedback-panel.component';
 import { AdminFleetPanelComponent } from './components/fleet-panel/fleet-panel.component';
+import { AdminRouteLabPanelComponent } from './components/route-lab/route-lab-panel.component';
 import { AdminLinksPanelComponent } from './components/links-panel/links-panel.component';
 import {
   AdminOverviewPanelComponent,
@@ -31,6 +32,7 @@ import { AdminUsersPanelComponent } from './components/users-panel/users-panel.c
     AdminOverviewPanelComponent,
     AdminUsersPanelComponent,
     AdminFleetPanelComponent,
+    AdminRouteLabPanelComponent,
     AdminRidesPanelComponent,
     AdminLinksPanelComponent,
     AdminFeedbackPanelComponent,
@@ -73,6 +75,10 @@ export class AdminComponent {
       fleet: {
         title: 'Fleet & Capacity',
         subtitle: 'Interactive GPS map, vehicle plate registry, and seat caps',
+      },
+      'route-lab': {
+        title: 'BMSSP Route Lab',
+        subtitle: 'Bounded Multi-Source Shortest Path over live OpenStreetMap world road networks',
       },
       rides: {
         title: 'Ride Operations',

@@ -58,6 +58,19 @@
       <button
         type="button"
         class="rs-nav-item"
+        [class.is-active]="activeTab() === 'route-lab'"
+        data-testid="admin-tab-route-lab"
+        (click)="selectTab('route-lab')"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18.5 3a2.5 2.5 0 0 0-1.93 4.08l-3.9 5.2a2.5 2.5 0 0 0-1.34-.08L8.4 9.27A2.5 2.5 0 1 0 6.5 11c.2 0 .39-.02.57-.07l2.93 2.93a2.5 2.5 0 1 0 4.6-.54l3.9-5.2A2.5 2.5 0 1 0 18.5 3Z" />
+        </svg>
+        <span>BMSSP Route Lab</span>
+      </button>
+
+      <button
+        type="button"
+        class="rs-nav-item"
         [class.is-active]="activeTab() === 'rides'"
         data-testid="admin-tab-rides"
         (click)="selectTab('rides')"
@@ -262,6 +275,9 @@
         }
         @case ('fleet') {
           <app-admin-fleet-panel (openEdit)="editTarget.set($event)" />
+        }
+        @case ('route-lab') {
+          <app-admin-route-lab-panel />
         }
         @case ('rides') {
           <app-admin-rides-panel />

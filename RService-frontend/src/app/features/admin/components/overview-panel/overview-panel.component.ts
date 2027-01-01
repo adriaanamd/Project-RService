@@ -13,6 +13,7 @@ export type AdminSectionTab =
   | 'overview'
   | 'users'
   | 'fleet'
+  | 'route-lab'
   | 'rides'
   | 'links'
   | 'feedback'
