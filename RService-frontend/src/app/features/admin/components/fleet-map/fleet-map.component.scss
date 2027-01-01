@@ -1,5 +1,7 @@
 .rs-fleet-map-frame {
   position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   border: 1px solid #e2e6ea;
   border-radius: 6px;
