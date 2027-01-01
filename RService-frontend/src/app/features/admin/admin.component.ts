@@ -76,7 +76,7 @@ export class AdminComponent {
       },
       safety: {
         title: 'Safety & Incident Tracking',
-        subtitle: 'Platform-agnostic heuristic alerts, warning-only braking guardrails, and SOS command center',
+        subtitle: 'Live fleet safety alerts, warning-only braking advisories, and emergency SOS response',
       },
       users: {
         title: 'Users & Shuttle Roster',

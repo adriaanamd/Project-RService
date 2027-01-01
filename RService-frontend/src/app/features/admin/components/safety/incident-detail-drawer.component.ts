@@ -33,12 +33,9 @@ import { TelemetrySparklinesComponent } from './telemetry-sparklines.component';
             >
               {{ inc.severity === 'sos' ? 'SOS' : 'WARNING' }} · {{ inc.status.replace('_', ' ') }}
             </span>
-            <h3>{{ inc.driverName }} — {{ inc.incidentType.replace('_', ' ') }}</h3>
+            <h3>{{ inc.driverName }} — {{ inc.incidentType.replaceAll('_', ' ') }}</h3>
             <p>{{ inc.corridorContext.corridorName || 'Active route' }} · {{ inc.detectedAt | date: 'medium' }}</p>
           </div>
-          @if (inc.isSimulation) {
-            <span class="rs-sim-tag">SIMULATION</span>
-          }
         </div>
 
         <p class="rs-inc-summary">{{ inc.summary }}</p>
@@ -122,8 +119,8 @@ import { TelemetrySparklinesComponent } from './telemetry-sparklines.component';
       </aside>
     } @else {
       <div class="rs-inc-placeholder">
-        Select an incident from the queue or run a heuristic replay scenario to inspect telemetry curves,
-        occupant manifest, map context, and evidence breakdown.
+        All monitored shuttles are clear. Select an active or historical incident from the queue to
+        inspect telemetry curves, occupant headcount, map context, and response timeline.
       </div>
     }
   `,

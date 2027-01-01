@@ -4,13 +4,11 @@ import {
   SafetyIncidentEvent,
   SafetyIncidentRecord,
   SafetyIncidentStatus,
-  SafetyScenarioDefinition,
   SafetyStats,
   TelemetrySample,
 } from '../safety/safety.model';
 import { SAFETY_THRESHOLDS } from '../safety/safety-config';
 import { evaluateSafetyTelemetry } from '../safety/safety-policy';
-import { buildSafetyScenarios } from '../safety/safety-scenarios';
 import { ApiClientService } from './api-client.service';
 import { AuthService } from './auth.service';
 import { DemoSafetyStoreService } from './demo-safety-store.service';
@@ -35,18 +33,10 @@ export class SafetyService implements OnDestroy {
   readonly activeCheckinIncidentId = signal<string | null>(null);
   readonly checkinSecondsLeft = signal<number>(0);
   readonly activeBrakingWarning = signal<string | null>(null);
-  readonly simulatedScenarios = computed<SafetyScenarioDefinition[]>(() => {
-    const driverId = this.auth.currentUser()?.id ?? 'u-driver-1';
-    return buildSafetyScenarios(driverId);
-  });
 
-  readonly incidents = computed<SafetyIncidentRecord[]>(() => {
-    const simItems = this.demoSafety.incidents().filter((i) => i.isSimulation);
-    if (!this.api.isConfigured()) {
-      return this.demoSafety.incidents();
-    }
-    return [...simItems, ...this.remoteIncidents()];
-  });
+  readonly incidents = computed<SafetyIncidentRecord[]>(() =>
+    this.api.isConfigured() ? this.remoteIncidents() : this.demoSafety.incidents(),
+  );
 
   readonly stats = computed<SafetyStats>(() => {
     const items = this.incidents();
@@ -118,10 +108,9 @@ export class SafetyService implements OnDestroy {
   }
 
   getEventsForIncident(incidentId: string): SafetyIncidentEvent[] {
-    const isDemo = this.demoSafety.incidents().some((i) => i.id === incidentId);
-    return isDemo || !this.api.isConfigured()
-      ? this.demoSafety.getEventsFor(incidentId)
-      : (this.remoteEventsByIncident()[incidentId] ?? []);
+    return this.api.isConfigured()
+      ? (this.remoteEventsByIncident()[incidentId] ?? [])
+      : this.demoSafety.getEventsFor(incidentId);
   }
 
   async refreshRemoteIncidents(): Promise<void> {
@@ -135,7 +124,6 @@ export class SafetyService implements OnDestroy {
   }
 
   async loadIncidentDetail(incidentId: string): Promise<void> {
-    if (this.demoSafety.incidents().some((i) => i.id === incidentId)) return;
     if (!this.api.isConfigured() || !this.api.session()) return;
     try {
       const res = await this.api.request<{
@@ -369,8 +357,7 @@ export class SafetyService implements OnDestroy {
     note?: string,
   ): Promise<void> {
     const user = this.auth.currentUser();
-    const isDemo = this.demoSafety.incidents().some((i) => i.id === incidentId);
-    if (isDemo || !this.api.isConfigured()) {
+    if (!this.api.isConfigured()) {
       this.demoSafety.transitionIncident({
         incidentId,
         nextStatus,
@@ -388,58 +375,6 @@ export class SafetyService implements OnDestroy {
     });
     await Promise.all([this.refreshRemoteIncidents(), this.loadIncidentDetail(incidentId)]);
     this.toast.show(`Incident updated to ${nextStatus.replace('_', ' ')}`, 'success');
-  }
-
-  runScenarioSimulation(scenarioId: string): {
-    decision: HeuristicDecision;
-    incident: SafetyIncidentRecord | null;
-  } {
-    const scenario = this.simulatedScenarios().find((s) => s.id === scenarioId);
-    if (!scenario) {
-      throw new Error(`Unknown safety scenario: ${scenarioId}`);
-    }
-    const decision = evaluateSafetyTelemetry({
-      driverId: 'u-driver-1',
-      driverSamples: scenario.driverSamples,
-      cohortTracks: scenario.cohortTracks,
-      activeRoutePolyline: scenario.corridorPolyline,
-      manifest: scenario.manifest,
-      nowMs: scenario.nowMs,
-      checkinTimedOut: scenario.checkinTimedOut,
-    });
-    this.lastDecision.set(decision);
-
-    const incident = this.demoSafety.recordDecision({
-      driverId: 'u-driver-1',
-      driverName: 'Juan Dela Cruz',
-      reportedByUserId: this.auth.currentUser()?.id ?? 'u-admin-1',
-      decision,
-      driverSamples: scenario.driverSamples,
-      isSimulation: true,
-    });
-
-    if (decision.severity === 'normal') {
-      this.toast.show('Normal expressway run — 0 alerts raised.', 'success');
-    } else if (decision.severity === 'warning') {
-      this.toast.show(
-        decision.brakingOnlyCapped
-          ? 'Sudden braking replay: WARNING ONLY (no SOS sent).'
-          : 'Safety warning replay recorded.',
-        'info',
-      );
-    } else {
-      this.toast.show(
-        `SOS triggered: ${decision.cohortSummary.estimatedOccupants.total} occupants at risk!`,
-        'error',
-      );
-    }
-
-    return { decision, incident };
-  }
-
-  clearSimulatedIncidents(): void {
-    this.demoSafety.clearSimulations();
-    this.toast.show('Cleared simulated safety incidents', 'info');
   }
 
   startCheckinCountdown(incidentId: string, seconds: number = SAFETY_THRESHOLDS.checkinCountdownSec): void {

@@ -60,7 +60,7 @@ Detectors never require an expressway match — unmapped secondary, tertiary, an
   - `POST /incidents/:id/transition` — admin lifecycle (`acknowledged`, `dispatched`, `sos_active`, `resolved`, `false_alarm`)
   - `POST /incidents/scan` — admin sweep + TTL purge
 - **Push Alerts:** `send-push` routes `safety_sos` events to Android `rservice_emergency_sos` high-priority alarm channel.
-- **Admin Command Center:** `/admin` → **Safety & SOS** tab + persistent global **SOS Alert Banner** + interactive **Heuristic Scenario Replay Lab**.
+- **Admin Command Center:** `/admin` → **Safety & SOS** tab + persistent global **SOS Alert Banner** (live incident queue, map preview, kinematic sparklines, evidence breakdown, and response timeline).
 - **Mobile Safety UX:** `/app/map` → **Hold-to-SOS HUD**, **Quick Onboard Manifest**, **Braking Warning Advisory**, **Cancelable 20s Check-In Modal**, and **Parent Safety Banner**.
 
 ## Inspiration

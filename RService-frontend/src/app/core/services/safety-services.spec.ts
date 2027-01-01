@@ -1,19 +1,45 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { evaluateSafetyTelemetry } from '../safety/safety-policy';
+import { buildSafetyScenarios } from '../safety/safety-scenarios';
 import { DemoSafetyStoreService } from './demo-safety-store.service';
 import { SafetyOfflineQueueService } from './safety-offline-queue.service';
 import { SafetyService } from './safety.service';
 import { SafetyTelemetryCollectorService } from './safety-telemetry-collector.service';
 
 describe('Safety services (store, collector, offline queue, orchestration)', () => {
+  const scenarios = buildSafetyScenarios('u-driver-1');
+
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({});
   });
 
-  it('tracks sudden braking replay as warning-only with zero active SOS', () => {
+  function ingestScenarioIntoStore(store: DemoSafetyStoreService, scenarioId: string) {
+    const scenario = scenarios.find((s) => s.id === scenarioId)!;
+    const decision = evaluateSafetyTelemetry({
+      driverId: 'u-driver-1',
+      driverSamples: scenario.driverSamples,
+      cohortTracks: scenario.cohortTracks,
+      activeRoutePolyline: scenario.corridorPolyline,
+      manifest: scenario.manifest,
+      nowMs: scenario.nowMs,
+      checkinTimedOut: scenario.checkinTimedOut,
+    });
+    const incident = store.recordDecision({
+      driverId: 'u-driver-1',
+      driverName: 'Juan Dela Cruz',
+      reportedByUserId: 'u-driver-1',
+      decision,
+      driverSamples: scenario.driverSamples,
+    });
+    return { decision, incident };
+  }
+
+  it('tracks sudden braking as warning-only with zero active SOS', () => {
     const safety = TestBed.inject(SafetyService);
-    const { decision, incident } = safety.runScenarioSimulation('sudden-braking');
+    const store = TestBed.inject(DemoSafetyStoreService);
+    const { decision, incident } = ingestScenarioIntoStore(store, 'sudden-braking');
 
     expect(decision.severity).toBe('warning');
     expect(decision.brakingOnlyCapped).toBe(true);
@@ -22,9 +48,10 @@ describe('Safety services (store, collector, offline queue, orchestration)', () 
     expect(safety.stats().activeSos).toBe(0);
   });
 
-  it('escalates rear-end collision replay to active SOS with 17 occupants and supports admin lifecycle', async () => {
+  it('escalates rear-end collision to active SOS with 17 occupants and supports admin lifecycle', async () => {
     const safety = TestBed.inject(SafetyService);
-    const { incident } = safety.runScenarioSimulation('rear-end-collision-sos');
+    const store = TestBed.inject(DemoSafetyStoreService);
+    const { incident } = ingestScenarioIntoStore(store, 'rear-end-collision-sos');
 
     expect(incident).toBeTruthy();
     expect(incident?.severity).toBe('sos');
@@ -36,7 +63,7 @@ describe('Safety services (store, collector, offline queue, orchestration)', () 
     expect(safety.stats().unacknowledgedSos).toBe(0);
     expect(safety.stats().activeSos).toBe(1);
 
-    await safety.transitionIncident(incident!.id, 'dispatched', 'Rescue dispatched to SCTEX KM 22');
+    await safety.transitionIncident(incident!.id, 'dispatched', 'Rescue dispatched');
     await safety.transitionIncident(incident!.id, 'resolved', 'All occupants accounted for');
     expect(safety.stats().activeSos).toBe(0);
     expect(safety.stats().resolvedToday).toBe(1);
@@ -74,10 +101,9 @@ describe('Safety services (store, collector, offline queue, orchestration)', () 
     expect(queue.pendingSos().length).toBe(0);
   });
 
-  it('resolves check-in safely when driver cancels countdown', () => {
-    const safety = TestBed.inject(SafetyService);
+  it('marks escalated incident as false alarm safely', () => {
     const store = TestBed.inject(DemoSafetyStoreService);
-    const { incident } = safety.runScenarioSimulation('rear-end-collision-sos');
+    const { incident } = ingestScenarioIntoStore(store, 'rear-end-collision-sos');
     store.transitionIncident({
       incidentId: incident!.id,
       nextStatus: 'false_alarm',

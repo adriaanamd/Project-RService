@@ -1,40 +1,63 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { evaluateSafetyTelemetry } from '../../../../core/safety/safety-policy';
+import { buildSafetyScenarios } from '../../../../core/safety/safety-scenarios';
+import { DemoSafetyStoreService } from '../../../../core/services/demo-safety-store.service';
 import { AdminSafetyIncidentsPanelComponent } from './safety-incidents-panel.component';
 
 describe('AdminSafetyIncidentsPanelComponent', () => {
+  const scenarios = buildSafetyScenarios('u-driver-1');
+
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('replays sudden braking as WARNING ONLY with guardrail badge and zero SOS', async () => {
+  function seedScenario(store: DemoSafetyStoreService, scenarioId: string): void {
+    const s = scenarios.find((x) => x.id === scenarioId)!;
+    const decision = evaluateSafetyTelemetry({
+      driverId: 'u-driver-1',
+      driverSamples: s.driverSamples,
+      cohortTracks: s.cohortTracks,
+      activeRoutePolyline: s.corridorPolyline,
+      manifest: s.manifest,
+      nowMs: s.nowMs,
+      checkinTimedOut: s.checkinTimedOut,
+    });
+    store.recordDecision({
+      driverId: 'u-driver-1',
+      driverName: 'Juan Dela Cruz',
+      reportedByUserId: 'u-driver-1',
+      decision,
+      driverSamples: s.driverSamples,
+    });
+  }
+
+  it('renders production queue without any simulator lab UI and shows braking guardrail badge', async () => {
     await TestBed.configureTestingModule({
       imports: [AdminSafetyIncidentsPanelComponent],
     }).compileComponents();
 
+    const store = TestBed.inject(DemoSafetyStoreService);
+    seedScenario(store, 'sudden-braking');
+
     const fixture = TestBed.createComponent(AdminSafetyIncidentsPanelComponent);
     fixture.detectChanges();
 
-    const runBrake = fixture.nativeElement.querySelector(
-      '[data-testid="sim-run-sudden-braking"]',
-    ) as HTMLButtonElement;
-    runBrake.click();
-    fixture.detectChanges();
-
+    expect(fixture.nativeElement.querySelector('[data-testid="scenario-simulator-panel"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="braking-guardrail-badge"]')).toBeTruthy();
     expect(fixture.componentInstance.safety.stats().activeSos).toBe(0);
     expect(fixture.componentInstance.safety.stats().activeWarnings).toBe(1);
   });
 
-  it('replays rear-end collision as SOS with 17 occupants and supports Acknowledge -> Dispatch -> Resolve', async () => {
+  it('displays SOS incident with 17 occupants and supports Acknowledge -> Dispatch -> Resolve', async () => {
     await TestBed.configureTestingModule({
       imports: [AdminSafetyIncidentsPanelComponent],
     }).compileComponents();
 
-    const fixture = TestBed.createComponent(AdminSafetyIncidentsPanelComponent);
-    fixture.detectChanges();
+    const store = TestBed.inject(DemoSafetyStoreService);
+    seedScenario(store, 'rear-end-collision-sos');
 
-    (fixture.nativeElement.querySelector('[data-testid="sim-run-rear-end-collision-sos"]') as HTMLButtonElement).click();
+    const fixture = TestBed.createComponent(AdminSafetyIncidentsPanelComponent);
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;

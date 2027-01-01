@@ -7,7 +7,6 @@ import {
 } from '../../../../core/safety/safety.model';
 import { SafetyService } from '../../../../core/services/safety.service';
 import { IncidentDetailDrawerComponent } from './incident-detail-drawer.component';
-import { ScenarioSimulatorPanelComponent } from './scenario-simulator-panel.component';
 
 type IncidentFilter = 'all' | 'sos' | 'warning' | 'resolved';
 
@@ -18,7 +17,6 @@ type IncidentFilter = 'all' | 'sos' | 'warning' | 'resolved';
     DatePipe,
     FormsModule,
     IncidentDetailDrawerComponent,
-    ScenarioSimulatorPanelComponent,
   ],
   template: `
     <div class="rs-safety-admin" data-testid="admin-safety-panel">
@@ -49,12 +47,6 @@ type IncidentFilter = 'all' | 'sos' | 'warning' | 'resolved';
           <small>Closed or false alarm</small>
         </article>
       </section>
-
-      <app-scenario-simulator-panel
-        [scenarios]="safety.simulatedScenarios()"
-        (runScenario)="onRunScenario($event)"
-        (clearAll)="onClearSimulations()"
-      />
 
       <section class="rs-safety-grid">
         <div class="rs-queue-card">
@@ -131,15 +123,11 @@ type IncidentFilter = 'all' | 'sos' | 'warning' | 'resolved';
                   @if (inc.brakingOnlyCapped) {
                     <span class="rs-tag-cap">Braking-only cap</span>
                   }
-                  @if (inc.isSimulation) {
-                    <span class="rs-tag-sim">Replay</span>
-                  }
                 </div>
               </button>
             } @empty {
               <div class="rs-queue-empty">
-                No matching safety incidents. Run a replay scenario above to test sudden braking vs.
-                rear-end collision SOS escalation.
+                All clear — no safety warnings or SOS incidents match the current filter.
               </div>
             }
           </div>
@@ -394,18 +382,6 @@ export class AdminSafetyIncidentsPanelComponent {
   selectIncident(id: string): void {
     this.selectedId.set(id);
     void this.safety.loadIncidentDetail(id);
-  }
-
-  onRunScenario(scenarioId: string): void {
-    const { incident } = this.safety.runScenarioSimulation(scenarioId);
-    if (incident) {
-      this.selectedId.set(incident.id);
-    }
-  }
-
-  onClearSimulations(): void {
-    this.safety.clearSimulatedIncidents();
-    this.selectedId.set(null);
   }
 
   async onTransition(payload: { status: SafetyIncidentStatus; note?: string }): Promise<void> {
