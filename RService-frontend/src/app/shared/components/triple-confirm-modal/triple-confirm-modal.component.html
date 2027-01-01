@@ -1,0 +1,128 @@
+@if (open()) {
+  <div
+    class="rs-triple-backdrop"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title()"
+    (click)="cancelled.emit()"
+  >
+    <div
+      class="rs-triple-card"
+      data-testid="triple-confirm-modal"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="rs-triple-header">
+        <div>
+          <div class="rs-step-pills" aria-label="Verification step">
+            <span [class.is-current]="step() === 1" [class.is-done]="step() > 1">1</span>
+            <span [class.is-current]="step() === 2" [class.is-done]="step() > 2">2</span>
+            <span [class.is-current]="step() === 3">3</span>
+            <small>Step {{ step() }} of 3</small>
+          </div>
+          <h3>{{ title() }}</h3>
+        </div>
+        <button
+          type="button"
+          class="rs-triple-close"
+          aria-label="Cancel verification"
+          (click)="cancelled.emit()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.3 6.29-6.3 1.42 1.41Z" />
+          </svg>
+        </button>
+      </div>
+
+      @if (step() === 1) {
+        <div class="rs-triple-body" data-testid="triple-step-1">
+          <div class="rs-warning-banner" [class.is-amber]="!danger()">
+            <strong>Review impact before continuing</strong>
+            <p>{{ summary() }}</p>
+          </div>
+
+          @if (impacts().length > 0) {
+            <ul class="rs-impact-list">
+              @for (item of impacts(); track item) {
+                <li>{{ item }}</li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="rs-triple-footer">
+          <button type="button" class="rs-btn-cancel" (click)="cancelled.emit()">Cancel</button>
+          <button
+            type="button"
+            class="rs-btn-next"
+            data-testid="triple-step1-next"
+            (click)="nextFromStep1()"
+          >
+            I want to proceed
+          </button>
+        </div>
+      }
+
+      @if (step() === 2) {
+        <div class="rs-triple-body" data-testid="triple-step-2">
+          <p class="rs-step-lead">
+            Confirm that you understand the sensitive data permissions involved in this action:
+          </p>
+          <label class="rs-ack-box">
+            <input
+              type="checkbox"
+              data-testid="triple-step2-checkbox"
+              [ngModel]="acknowledged()"
+              (ngModelChange)="acknowledged.set($event)"
+            />
+            <span>{{ acknowledgeLabel() }}</span>
+          </label>
+        </div>
+
+        <div class="rs-triple-footer">
+          <button type="button" class="rs-btn-cancel" (click)="backStep()">Back</button>
+          <button
+            type="button"
+            class="rs-btn-next"
+            data-testid="triple-step2-next"
+            [disabled]="!acknowledged()"
+            (click)="nextFromStep2()"
+          >
+            Continue to Final Check
+          </button>
+        </div>
+      }
+
+      @if (step() === 3) {
+        <div class="rs-triple-body" data-testid="triple-step-3">
+          <label class="rs-phrase-field">
+            <span>
+              To confirm, type <code data-testid="triple-expected-phrase">{{ expectedPhrase() }}</code> below:
+            </span>
+            <input
+              type="text"
+              autocomplete="off"
+              data-testid="triple-confirm-input"
+              [placeholder]="expectedPhrase()"
+              [ngModel]="typedPhrase()"
+              (ngModelChange)="typedPhrase.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="rs-triple-footer">
+          <button type="button" class="rs-btn-cancel" (click)="backStep()">Back</button>
+          <button
+            type="button"
+            class="rs-btn-final"
+            [class.is-danger]="danger()"
+            data-testid="triple-confirm-submit"
+            [disabled]="!phraseMatches() || busy()"
+            (click)="submitFinal()"
+          >
+            {{ busy() ? 'Processing...' : finalActionLabel() }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}
