@@ -56,6 +56,18 @@ RSHS III is not the only routable destination. Both the `routing` Edge Function 
   - `to_home` (**Dismissal → Homes**): Afternoon dismissal routing from RSHS III campus and shuttles directly to student homes and drop-off zones.
 - **Persistence**: Custom student homes, pickup zones, and drop-off zones clicked onto the Leaflet map persist locally in `localStorage` (`rservice_saved_routing_stops_v1`) and can be removed directly from the assignment list. Default RSHS III stops are also served from `GET /routing/stops?regionId=rshs3-olongapo`.
 
+## Multi-Weight Route Options (Waze / Google Maps Style)
+
+Rather than returning only a single distance, BMSSP runs across four real OSM road-weight profiles plus a penalized-corridor alternate pass (`POST /routing/alternatives` / `route-options.ts`):
+
+- **Fastest (`duration`)**: Minimizes travel time from OSM `maxspeed` / highway class defaults.
+- **Shortest (`distance`)**: Minimizes Haversine road length in meters.
+- **Safest (`safest`)**: Favors wider `primary`/`secondary`/`tertiary` roads and penalizes narrow `service`/`living_street` shortcuts for school vans.
+- **Balanced (`balanced`)**: Blends ETA, fuel distance, and road comfort.
+- **Alternate**: Penalizes the primary chosen corridor by `1.75×` and re-runs BMSSP to surface a distinct bypass road when available.
+
+Identical road corridors collapse cleanly while keeping all winning badges (`Fastest · Balanced`), show ETA deltas (`Fastest`, `+35 s`), and render as **clickable polylines on Leaflet** so drivers can tap either an alternate road on the map or its option card.
+
 ## Verification
 
 - **Frontend unit + fuzz + real OSM tests**: `npm --prefix RService-frontend test -- --watch=false`
