@@ -8,8 +8,6 @@ const runtimeApiBaseUrl =
 export const environment = {
   production: false,
   apiBaseUrl: runtimeApiBaseUrl.replace(/\/+$/, ''),
-  supabaseUrl: 'https://vnftizxdjclywqqxfodl.supabase.co',
-  supabaseAnonKey: 'sb_publishable_ThV-ZfdRirB8mqgBQDMkDA_Pinh6yPS',
   googleMapsApiKey: VITE_ENV.GOOGLE_MAPS_API_KEY,
   rshs3Center: { lat: 14.8289, lng: 120.3147 },
   locationIntervalMs: 10000,
