@@ -1,0 +1,150 @@
+<section class="rs-charts-grid" data-testid="admin-overview-charts">
+  <!-- Chart 1: User Role Breakdown Donut -->
+  <article class="rs-card rs-chart-card">
+    <div class="rs-chart-head">
+      <div>
+        <h3>Account Composition</h3>
+        <p>Registered users segmented by portal role</p>
+      </div>
+      <span class="rs-badge rs-badge--neutral rs-num-tabular">
+        {{ admin.users().length }} Total
+      </span>
+    </div>
+
+    <div class="rs-donut-layout">
+      <svg class="rs-donut-svg" viewBox="0 0 116 116" role="img" aria-label="Account Composition Chart">
+        <circle
+          cx="58"
+          cy="58"
+          r="42"
+          fill="none"
+          stroke="#edf1f4"
+          stroke-width="14"
+        />
+        @for (seg of roleSegments(); track seg.label) {
+          @if (seg.count > 0) {
+            <circle
+              cx="58"
+              cy="58"
+              r="42"
+              fill="none"
+              [attr.stroke]="seg.color"
+              stroke-width="14"
+              [attr.stroke-dasharray]="seg.dashArray"
+              [attr.stroke-dashoffset]="seg.dashOffset"
+              transform="rotate(-90 58 58)"
+            />
+          }
+        }
+        <text x="58" y="55" text-anchor="middle" class="rs-donut-total">
+          {{ admin.users().length }}
+        </text>
+        <text x="58" y="70" text-anchor="middle" class="rs-donut-sub">
+          ACCOUNTS
+        </text>
+      </svg>
+
+      <ul class="rs-chart-legend">
+        @for (seg of roleSegments(); track seg.label) {
+          <li>
+            <span class="rs-legend-dot" [style.background]="seg.color"></span>
+            <span class="rs-legend-name">{{ seg.label }}</span>
+            <strong class="rs-num-tabular">{{ seg.count }}</strong>
+            <span class="rs-legend-pct rs-num-tabular">{{ seg.pct }}%</span>
+          </li>
+        }
+      </ul>
+    </div>
+  </article>
+
+  <!-- Chart 2: Ride Operations Column Chart -->
+  <article class="rs-card rs-chart-card">
+    <div class="rs-chart-head">
+      <div>
+        <h3>Boarding Operations</h3>
+        <p>Pick Up, Drop, and Absent distribution</p>
+      </div>
+      <span class="rs-badge rs-badge--driver rs-num-tabular">
+        {{ totalEvents() }} Events
+      </span>
+    </div>
+
+    <div class="rs-bar-svg-wrap">
+      <svg class="rs-bar-svg" viewBox="0 0 232 124" role="img" aria-label="Boarding Operations Chart">
+        <line x1="16" y1="22" x2="216" y2="22" class="rs-grid-line" />
+        <line x1="16" y1="60" x2="216" y2="60" class="rs-grid-line" />
+        <line x1="16" y1="98" x2="216" y2="98" class="rs-axis-line" />
+
+        @for (col of rideColumns(); track col.label) {
+          <text
+            [attr.x]="col.x + 20"
+            [attr.y]="col.y - 6"
+            text-anchor="middle"
+            class="rs-bar-value"
+          >
+            {{ col.count }}
+          </text>
+          <rect
+            [attr.x]="col.x"
+            [attr.y]="col.y"
+            width="40"
+            [attr.height]="col.height"
+            rx="2"
+            [attr.fill]="col.color"
+          />
+          <text
+            [attr.x]="col.x + 20"
+            y="115"
+            text-anchor="middle"
+            class="rs-bar-axis-label"
+          >
+            {{ col.label }}
+          </text>
+        }
+      </svg>
+    </div>
+  </article>
+
+  <!-- Chart 3: Fleet Utilization & Rating Gauge -->
+  <article class="rs-card rs-chart-card">
+    <div class="rs-chart-head">
+      <div>
+        <h3>Capacity &amp; Rating</h3>
+        <p>Shuttle seat load &amp; rider satisfaction</p>
+      </div>
+      @if (avgRating() !== null) {
+        <span class="rs-badge rs-badge--success rs-num-tabular">
+          <svg viewBox="0 0 24 24" class="rs-badge-star" aria-hidden="true">
+            <path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27Z" />
+          </svg>
+          {{ avgRating() | number: '1.1-1' }} / 5.0
+        </span>
+      }
+    </div>
+
+    <div class="rs-cap-chart-list">
+      @for (drv of driverBars(); track drv.id) {
+        <div class="rs-cap-chart-row">
+          <div class="rs-cap-chart-meta">
+            <strong>{{ drv.name }}</strong>
+            <span class="rs-num-tabular">{{ drv.assigned }}/{{ drv.capacity }} seats ({{ drv.pct }}%)</span>
+          </div>
+          <div class="rs-cap-svg-bar">
+            <div
+              class="rs-cap-svg-fill"
+              [class.is-high]="drv.pct >= 85"
+              [style.width.%]="drv.pct"
+            ></div>
+          </div>
+        </div>
+      } @empty {
+        <p class="rs-empty-note">No shuttles available.</p>
+      }
+    </div>
+
+    <div class="rs-rating-summary">
+      <span>Logged Student Reviews</span>
+      <strong class="rs-num-tabular">{{ admin.feedbackList().length }}</strong>
+    </div>
+  </article>
+</section>
