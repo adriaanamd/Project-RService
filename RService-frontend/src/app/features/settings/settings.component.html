@@ -225,7 +225,7 @@
   />
 
   <app-confirm-modal
-    [open]="Boolean(rejectLinkTarget())"
+    [open]="!!rejectLinkTarget()"
     title="Decline Parent Link?"
     [message]="'Are you sure you want to decline ' + (rejectLinkTarget()?.parentName || 'this parent') + '? They will not see your location or ride logs.'"
     confirmLabel="Decline Link"
@@ -235,7 +235,7 @@
   />
 
   <app-triple-confirm-modal
-    [open]="Boolean(approveLinkTarget())"
+    [open]="!!approveLinkTarget()"
     title="Grant Guardian Live Location Access"
     [summary]="'Approving ' + (approveLinkTarget()?.parentName || 'this guardian') + ' shares your live school transport GPS location and ride logs.'"
     [impacts]="approveTrackingImpacts"
