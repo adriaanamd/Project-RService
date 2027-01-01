@@ -5,11 +5,20 @@ interface PushPayload {
   recipient_ids: string[];
   title: string;
   body: string;
-  event_type: 'message' | 'pickup' | 'drop' | 'absent' | 'parent_link';
+  event_type:
+    | 'message'
+    | 'pickup'
+    | 'drop'
+    | 'absent'
+    | 'parent_link'
+    | 'safety_warning'
+    | 'safety_sos'
+    | 'safety_resolved';
   data?: Record<string, string>;
 }
 
 export function buildFcmMessage(token: string, payload: PushPayload) {
+  const isSos = payload.event_type === 'safety_sos';
   return {
     message: {
       token,
@@ -24,8 +33,8 @@ export function buildFcmMessage(token: string, payload: PushPayload) {
       android: {
         priority: 'HIGH',
         notification: {
-          channel_id: 'rservice_alerts',
-          sound: 'default',
+          channel_id: isSos ? 'rservice_emergency_sos' : 'rservice_alerts',
+          sound: isSos ? 'alarm' : 'default',
         },
       },
     },

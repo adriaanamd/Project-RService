@@ -15,3 +15,17 @@ Deno.test('buildFcmMessage formats Android high-priority FCM v1 payload', () => 
   assertEquals(msg.message.data.event_type, 'pickup');
   assertEquals(msg.message.android.priority, 'HIGH');
 });
+
+Deno.test('buildFcmMessage routes safety_sos alerts to the emergency SOS channel', () => {
+  const msg = buildFcmMessage('admin-tok-999', {
+    recipient_ids: ['admin-1'],
+    title: 'SOS: Collision Suspected',
+    body: '17 occupants at risk on SCTEX corridor.',
+    event_type: 'safety_sos',
+    data: { incident_id: 'inc-1', severity: 'sos' },
+  });
+
+  assertEquals(msg.message.android.notification.channel_id, 'rservice_emergency_sos');
+  assertEquals(msg.message.android.notification.sound, 'alarm');
+  assertEquals(msg.message.data.event_type, 'safety_sos');
+});
