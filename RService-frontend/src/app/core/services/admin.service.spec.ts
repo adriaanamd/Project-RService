@@ -35,4 +35,38 @@ describe('AdminService', () => {
     const newStu = admin.users().find((u) => u.email === 'newstu@rshs3.edu.ph')!;
     await expect(admin.assignStudent(newStu.id, 'u-driver-1')).rejects.toThrow(/max capacity/i);
   });
+
+  it('updates user metadata, deletes non-admin users, and moderates parent links', async () => {
+    await auth.signIn('admin@rservice.rshs3.edu.ph', 'RService2026!');
+
+    await admin.updateUser({
+      userId: 'u-driver-1',
+      fullName: 'Juan M. Dela Cruz',
+      plateNumber: 'ABC 1234',
+      bodyNumber: 'RS-09',
+    });
+    const updatedDriver = admin.users().find((u) => u.id === 'u-driver-1');
+    expect(updatedDriver?.fullName).toBe('Juan M. Dela Cruz');
+    expect(updatedDriver?.plateNumber).toBe('ABC 1234');
+    expect(updatedDriver?.bodyNumber).toBe('RS-09');
+
+    await admin.respondParentLink('pl-1', 'rejected');
+    expect(admin.parentLinks().find((l) => l.id === 'pl-1')?.status).toBe('rejected');
+
+    await expect(admin.deleteUser('u-admin-1')).rejects.toThrow(/active admin/i);
+
+    await admin.createUser({
+      email: 'temp.parent@rshs3.edu.ph',
+      fullName: 'Temp Parent',
+      password: 'Password123!',
+      role: 'parent',
+    });
+    const created = admin.users().find((u) => u.email === 'temp.parent@rshs3.edu.ph')!;
+    await admin.deleteUser(created.id);
+    expect(admin.users().some((u) => u.id === created.id)).toBe(false);
+
+    expect(admin.rideEvents().length).toBeGreaterThan(0);
+    expect(admin.feedbackList().length).toBeGreaterThan(0);
+    expect(admin.consents().length).toBeGreaterThan(0);
+  });
 });
