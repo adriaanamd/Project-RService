@@ -1,0 +1,11 @@
+@use '../../styles/admin-shared';
+
+.rs-col-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rs-row-actions {
+  display: inline-flex;
+  gap: 6px;
+}

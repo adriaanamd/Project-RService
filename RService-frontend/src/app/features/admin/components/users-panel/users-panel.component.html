@@ -1,0 +1,210 @@
+<section class="rs-card" data-testid="admin-users-panel">
+  <div class="rs-card-head">
+    <div>
+      <h2>Users &amp; Shuttle Roster</h2>
+      <p>Manage students, shuttle drivers, guardian accounts, and seat assignments.</p>
+    </div>
+
+    <div class="rs-toolbar-right">
+      <button type="button" class="rs-btn-outline" data-testid="admin-export-users" (click)="exportCsv()">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 20h14v-2H5v2Zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h1Z" />
+        </svg>
+        Export CSV
+      </button>
+      <button
+        type="button"
+        class="rs-btn-solid"
+        data-testid="admin-open-create-btn"
+        (click)="openCreate.emit()"
+      >
+        + Create User
+      </button>
+    </div>
+  </div>
+
+  <div class="rs-toolbar">
+    <div class="rs-toolbar-left">
+      <div class="rs-pill-group" role="tablist" aria-label="Filter by role">
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="roleFilter() === 'all'"
+          data-testid="users-filter-all"
+          (click)="roleFilter.set('all')"
+        >
+          All ({{ roleCounts().all }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="roleFilter() === 'student'"
+          data-testid="users-filter-student"
+          (click)="roleFilter.set('student')"
+        >
+          Students ({{ roleCounts().student }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="roleFilter() === 'driver'"
+          data-testid="users-filter-driver"
+          (click)="roleFilter.set('driver')"
+        >
+          Drivers ({{ roleCounts().driver }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="roleFilter() === 'parent'"
+          data-testid="users-filter-parent"
+          (click)="roleFilter.set('parent')"
+        >
+          Parents ({{ roleCounts().parent }})
+        </button>
+        <button
+          type="button"
+          class="rs-pill"
+          [class.is-active]="roleFilter() === 'admin'"
+          data-testid="users-filter-admin"
+          (click)="roleFilter.set('admin')"
+        >
+          Admins ({{ roleCounts().admin }})
+        </button>
+      </div>
+    </div>
+
+    <div class="rs-toolbar-right">
+      <select
+        class="rs-select-sm"
+        aria-label="Assignment status filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)"
+      >
+        <option value="all">All Statuses</option>
+        <option value="assigned">Assigned Students</option>
+        <option value="unassigned">Unassigned Students</option>
+        <option value="absent">Absent Today</option>
+      </select>
+
+      <div class="rs-search-box">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 5 1.49-1.49-4.99-5Zm-6 0A4.5 4.5 0 1 1 14 9.5 4.49 4.49 0 0 1 9.5 14Z" />
+        </svg>
+        <input
+          type="search"
+          data-testid="users-search-input"
+          placeholder="Search name, code, plate..."
+          [ngModel]="localSearch()"
+          (ngModelChange)="localSearch.set($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div class="rs-table-wrap">
+    <table class="rs-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Role</th>
+          <th>Identifier / Details</th>
+          <th>Live State</th>
+          <th>Assigned Service</th>
+          <th>Joined</th>
+          <th class="rs-col-actions">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of filteredUsers(); track u.id) {
+          <tr [attr.data-testid]="'user-row-' + u.id">
+            <td>
+              <strong>{{ u.fullName }}</strong>
+              <span class="rs-meta-sub">{{ u.email }}{{ u.phone ? ' · ' + u.phone : '' }}</span>
+            </td>
+            <td>
+              <span class="rs-badge" [class]="'rs-badge rs-badge--' + u.role">
+                {{ u.role | titlecase }}
+              </span>
+            </td>
+            <td>
+              @if (u.role === 'driver') {
+                <span class="rs-code-chip">{{ u.serviceCode }}</span>
+                <span class="rs-meta-sub">
+                  {{ u.plateNumber || 'No plate' }} · {{ u.bodyNumber || 'No body #' }}
+                </span>
+              } @else if (u.role === 'student') {
+                <span class="rs-code-chip">{{ u.userCode }}</span>
+                <span class="rs-meta-sub">{{ u.gradeSection || 'Grade unassigned' }}</span>
+              } @else {
+                <span class="rs-meta-sub">Coordinator / Guardian</span>
+              }
+            </td>
+            <td>
+              @if (u.isAbsentToday) {
+                <span class="rs-badge rs-badge--danger">Absent Today</span>
+              } @else if (u.isSharingLocation) {
+                <span class="rs-badge rs-badge--success">GPS Sharing</span>
+              } @else if (u.role === 'student' && !u.driverId) {
+                <span class="rs-badge rs-badge--warning">Unassigned</span>
+              } @else {
+                <span class="rs-badge rs-badge--neutral">Standby</span>
+              }
+            </td>
+            <td>
+              @if (u.role === 'student') {
+                <select
+                  class="rs-select-sm"
+                  [attr.aria-label]="'Assign driver for ' + u.fullName"
+                  [ngModel]="u.driverId ?? ''"
+                  (ngModelChange)="assignStudent(u.id, $event)"
+                >
+                  <option value="">Unassigned</option>
+                  @for (d of drivers(); track d.id) {
+                    <option [value]="d.id">
+                      {{ d.fullName }} ({{ driverCount(d.id) }}/{{ d.maxStudents }})
+                    </option>
+                  }
+                </select>
+              } @else if (u.role === 'driver') {
+                <span class="rs-num-tabular">
+                  <strong>{{ driverCount(u.id) }}</strong> / {{ u.maxStudents ?? 7 }} seats
+                </span>
+              } @else {
+                <span class="rs-meta-sub">—</span>
+              }
+            </td>
+            <td class="rs-num-tabular">{{ u.createdAt | date: 'mediumDate' }}</td>
+            <td class="rs-col-actions">
+              <div class="rs-row-actions">
+                <button
+                  type="button"
+                  class="rs-btn-xs"
+                  [attr.data-testid]="'edit-user-' + u.id"
+                  (click)="openEdit.emit(u)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="rs-btn-xs is-danger"
+                  [disabled]="u.id === auth.currentUser()?.id"
+                  [attr.data-testid]="'delete-user-' + u.id"
+                  (click)="openDelete.emit(u)"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="rs-empty-state">
+              No accounts match your current filters.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
