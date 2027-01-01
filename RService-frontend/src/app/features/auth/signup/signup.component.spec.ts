@@ -37,9 +37,14 @@ describe('SignupComponent (S2)', () => {
   it('does not expose admin in the role dropdown', () => {
     const fixture = TestBed.createComponent(SignupComponent);
     fixture.detectChanges();
-    const options = Array.from(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('select option'),
-    ).map((o) => (o as HTMLOptionElement).value);
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('[data-testid="role-select"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    const options = Array.from(el.querySelectorAll('[data-testid^="role-option-"]')).map((o) =>
+      o.getAttribute('data-testid')?.replace('role-option-', ''),
+    );
     expect(options).toEqual(['student', 'driver', 'parent']);
   });
 
