@@ -9,7 +9,7 @@
     "db:reset": "npx supabase db reset",
     "db:lint": "npx supabase db lint",
     "test:edge": "deno test --config supabase/functions/deno.json --allow-env --allow-read supabase/functions",
-    "test:rls": "node tests/rls/verify-sql-contracts.mjs"
+    "test:rls": "node tests/rls/verify-sql-contracts.mjs && node tests/rls/verify-edge-contracts.mjs"
   },
   "devDependencies": {
     "supabase": "^2.20.0"
