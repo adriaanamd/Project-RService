@@ -156,8 +156,8 @@
                 <select
                   class="rs-select-sm"
                   [attr.aria-label]="'Assign driver for ' + u.fullName"
-                  [ngModel]="u.driverId ?? ''"
-                  (ngModelChange)="assignStudent(u.id, $event)"
+                  [value]="u.driverId ?? ''"
+                  (change)="onDriverSelectChange(u, $any($event.target))"
                 >
                   <option value="">Unassigned</option>
                   @for (d of drivers(); track d.id) {
@@ -208,3 +208,13 @@
     </table>
   </div>
 </section>
+
+<app-confirm-modal
+  [open]="!!pendingUnassign()"
+  title="Unassign Student from Shuttle?"
+  [message]="'Are you sure you want to unassign ' + (pendingUnassign()?.fullName || 'this student') + '? They will also be removed from the driver group chat.'"
+  confirmLabel="Unassign Student"
+  [danger]="true"
+  (confirmed)="confirmUnassign()"
+  (cancelled)="pendingUnassign.set(null)"
+/>

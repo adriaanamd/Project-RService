@@ -199,33 +199,16 @@
   </div>
 }
 
-@if (deleteTarget(); as target) {
-  <div class="rs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirm Account Deletion">
-    <div class="rs-modal-sheet rs-modal-sheet--sm" data-testid="admin-delete-modal">
-      <div class="rs-modal-header">
-        <div>
-          <h3>Delete Account</h3>
-          <p>This permanently removes the account, links, and active service membership.</p>
-        </div>
-      </div>
-
-      <div class="rs-danger-callout">
-        <strong>{{ target.fullName }}</strong>
-        <span>{{ target.role | titlecase }} · {{ target.email }}</span>
-      </div>
-
-      <div class="rs-modal-footer">
-        <button type="button" class="rs-btn-secondary" (click)="closeDelete.emit()">Cancel</button>
-        <button
-          type="button"
-          class="rs-btn-danger"
-          data-testid="delete-user-confirm"
-          [disabled]="busy()"
-          (click)="confirmDelete.emit(target.id)"
-        >
-          {{ busy() ? 'Deleting...' : 'Delete Account' }}
-        </button>
-      </div>
-    </div>
-  </div>
-}
+<app-triple-confirm-modal
+  [open]="!!deleteTarget()"
+  title="Permanently Delete User Account"
+  [summary]="'You are about to permanently remove ' + (deleteTarget()?.fullName || 'this account') + ' (' + (deleteTarget()?.role || 'user') + ') and all linked minor/transport data.'"
+  [impacts]="deleteUserImpacts"
+  acknowledgeLabel="I confirm this user account and all linked RService guardian & telemetry associations should be permanently deleted."
+  [expectedPhrase]="deleteTarget()?.fullName || 'DELETE'"
+  finalActionLabel="Permanently Delete User"
+  [danger]="true"
+  [busy]="busy()"
+  (confirmed)="confirmDelete.emit(deleteTarget()!.id)"
+  (cancelled)="closeDelete.emit()"
+/>

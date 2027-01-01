@@ -101,7 +101,7 @@
                   class="rs-btn-xs is-approve"
                   [disabled]="link.status === 'approved'"
                   [attr.data-testid]="'approve-link-' + link.id"
-                  (click)="respond(link.id, 'approved')"
+                  (click)="approveTarget.set(link)"
                 >
                   Approve
                 </button>
@@ -110,7 +110,7 @@
                   class="rs-btn-xs is-danger"
                   [disabled]="link.status === 'rejected'"
                   [attr.data-testid]="'reject-link-' + link.id"
-                  (click)="respond(link.id, 'rejected')"
+                  (click)="rejectTarget.set(link)"
                 >
                   Reject
                 </button>
@@ -128,3 +128,26 @@
     </table>
   </div>
 </section>
+
+<app-confirm-modal
+  [open]="!!rejectTarget()"
+  title="Reject Guardian Link?"
+  [message]="'Are you sure you want to reject ' + (rejectTarget()?.parentName || 'this parent') + ' from monitoring ' + (rejectTarget()?.studentName || 'this student') + '?'"
+  confirmLabel="Reject Link"
+  [danger]="true"
+  (confirmed)="respond(rejectTarget()!.id, 'rejected')"
+  (cancelled)="rejectTarget.set(null)"
+/>
+
+<app-triple-confirm-modal
+  [open]="!!approveTarget()"
+  title="Approve Guardian Tracking Access"
+  [summary]="'Granting ' + (approveTarget()?.parentName || 'this guardian') + ' live tracking and boarding notifications for ' + (approveTarget()?.studentName || 'student') + '.'"
+  [impacts]="approveImpacts"
+  acknowledgeLabel="I confirm guardian relationship and R.A. 10173 authorization to grant child GPS visibility."
+  expectedPhrase="APPROVE TRACKING"
+  finalActionLabel="Approve Guardian Link"
+  [danger]="false"
+  (confirmed)="respond(approveTarget()!.id, 'approved')"
+  (cancelled)="approveTarget.set(null)"
+/>

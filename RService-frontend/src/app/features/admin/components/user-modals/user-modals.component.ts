@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AdminUpdateUserInput, AdminUserRecord } from '../../../../core/models/admin.model';
 import { UserRole } from '../../../../core/models/user.model';
 import { ToastService } from '../../../../core/services/toast.service';
+import { TripleConfirmModalComponent } from '../../../../shared/components/triple-confirm-modal/triple-confirm-modal.component';
 
 export interface CreateUserFormPayload {
   email: string;
@@ -17,7 +18,7 @@ export interface CreateUserFormPayload {
 @Component({
   selector: 'app-admin-user-modals',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TitleCasePipe, TripleConfirmModalComponent],
   templateUrl: './user-modals.component.html',
   styleUrl: './user-modals.component.scss',
 })
@@ -50,6 +51,12 @@ export class AdminUserModalsComponent {
   readonly editGrade = signal('');
   readonly editPlate = signal('');
   readonly editBody = signal('');
+
+  readonly deleteUserImpacts = [
+    'Permanently deletes authentication access and profile details for this account.',
+    'Removes any active parent-student monitoring links, live GPS locations, and shuttle chat memberships.',
+    'Writes an immutable admin.user_deleted entry to the governance audit log.',
+  ];
 
   readonly assignableRoles: ReadonlyArray<{ value: UserRole; label: string }> = [
     { value: 'student', label: 'Student' },

@@ -5,6 +5,7 @@ import { AdminUpdateUserInput, AdminUserRecord } from '../../core/models/admin.m
 import { AdminService } from '../../core/services/admin.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmModalComponent } from '../../shared/components/confirm-modal/confirm-modal.component';
 import { AdminAuditPanelComponent } from './components/audit-panel/audit-panel.component';
 import { AdminFeedbackPanelComponent } from './components/feedback-panel/feedback-panel.component';
 import { AdminFleetPanelComponent } from './components/fleet-panel/fleet-panel.component';
@@ -26,6 +27,7 @@ import { AdminUsersPanelComponent } from './components/users-panel/users-panel.c
   imports: [
     DatePipe,
     FormsModule,
+    ConfirmModalComponent,
     AdminOverviewPanelComponent,
     AdminUsersPanelComponent,
     AdminFleetPanelComponent,
@@ -50,6 +52,7 @@ export class AdminComponent {
 
   // Modal state
   readonly showCreateModal = signal(false);
+  readonly showLogoutConfirm = signal(false);
   readonly editTarget = signal<AdminUserRecord | null>(null);
   readonly deleteTarget = signal<AdminUserRecord | null>(null);
 
@@ -142,5 +145,10 @@ export class AdminComponent {
     } finally {
       this.modalBusy.set(false);
     }
+  }
+
+  async confirmSignOut(): Promise<void> {
+    this.showLogoutConfirm.set(false);
+    await this.auth.signOut();
   }
 }

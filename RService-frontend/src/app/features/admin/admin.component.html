@@ -122,7 +122,7 @@
         type="button"
         class="rs-admin-logout"
         data-testid="admin-logout-btn"
-        (click)="auth.signOut()"
+        (click)="showLogoutConfirm.set(true)"
       >
         Sign Out
       </button>
@@ -278,6 +278,16 @@
       }
     </main>
   </div>
+
+  <app-confirm-modal
+    [open]="showLogoutConfirm()"
+    title="Sign Out of Coordinator Portal?"
+    message="Are you sure you want to end your administrative session?"
+    confirmLabel="Sign Out"
+    [danger]="true"
+    (confirmed)="confirmSignOut()"
+    (cancelled)="showLogoutConfirm.set(false)"
+  />
 
   <app-admin-user-modals
     [showCreate]="showCreateModal()"

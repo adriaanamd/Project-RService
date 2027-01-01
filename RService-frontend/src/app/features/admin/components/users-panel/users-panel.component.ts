@@ -6,11 +6,12 @@ import { AdminService } from '../../../../core/services/admin.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { downloadCsv } from '../../../../core/utils/csv.util';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
 
 @Component({
   selector: 'app-admin-users-panel',
   standalone: true,
-  imports: [TitleCasePipe, DatePipe, FormsModule],
+  imports: [TitleCasePipe, DatePipe, FormsModule, ConfirmModalComponent],
   templateUrl: './users-panel.component.html',
   styleUrl: './users-panel.component.scss',
 })
@@ -27,6 +28,7 @@ export class AdminUsersPanelComponent {
   readonly roleFilter = signal<string>('all');
   readonly statusFilter = signal<'all' | 'assigned' | 'unassigned' | 'absent'>('all');
   readonly localSearch = signal('');
+  readonly pendingUnassign = signal<AdminUserRecord | null>(null);
 
   readonly drivers = computed(() =>
     this.admin.users().filter((u) => u.role === 'driver'),
@@ -83,6 +85,23 @@ export class AdminUsersPanelComponent {
   driverName(driverId: string | null | undefined): string {
     if (!driverId) return 'Unassigned';
     return this.drivers().find((d) => d.id === driverId)?.fullName ?? 'Assigned';
+  }
+
+  async onDriverSelectChange(student: AdminUserRecord, selectEl: HTMLSelectElement): Promise<void> {
+    const driverId = selectEl.value;
+    if (!driverId && student.driverId) {
+      selectEl.value = student.driverId;
+      this.pendingUnassign.set(student);
+      return;
+    }
+    await this.assignStudent(student.id, driverId);
+  }
+
+  async confirmUnassign(): Promise<void> {
+    const student = this.pendingUnassign();
+    this.pendingUnassign.set(null);
+    if (!student) return;
+    await this.assignStudent(student.id, '');
   }
 
   async assignStudent(studentId: string, driverId: string): Promise<void> {

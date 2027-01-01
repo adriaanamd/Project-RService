@@ -1,14 +1,17 @@
 import { TitleCasePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AdminParentLinkRecord } from '../../../../core/models/admin.model';
 import { ParentLinkStatus } from '../../../../core/models/user.model';
 import { AdminService } from '../../../../core/services/admin.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal.component';
+import { TripleConfirmModalComponent } from '../../../../shared/components/triple-confirm-modal/triple-confirm-modal.component';
 
 @Component({
   selector: 'app-admin-links-panel',
   standalone: true,
-  imports: [TitleCasePipe, FormsModule],
+  imports: [TitleCasePipe, FormsModule, ConfirmModalComponent, TripleConfirmModalComponent],
   templateUrl: './links-panel.component.html',
   styleUrl: './links-panel.component.scss',
 })
@@ -18,6 +21,14 @@ export class AdminLinksPanelComponent {
 
   readonly statusFilter = signal<'all' | ParentLinkStatus>('all');
   readonly search = signal('');
+  readonly approveTarget = signal<AdminParentLinkRecord | null>(null);
+  readonly rejectTarget = signal<AdminParentLinkRecord | null>(null);
+
+  readonly approveImpacts = [
+    'Grants this parent account real-time GPS tracking visibility for the linked student.',
+    'Exposes Pick Up, Drop Off, and Absence events along with assigned driver details.',
+    'Authorization is logged to the immutable governance audit trail.',
+  ];
 
   readonly counts = computed(() => {
     const links = this.admin.parentLinks();
@@ -46,6 +57,8 @@ export class AdminLinksPanelComponent {
   async respond(linkId: string, decision: 'approved' | 'rejected'): Promise<void> {
     try {
       await this.admin.respondParentLink(linkId, decision);
+      this.approveTarget.set(null);
+      this.rejectTarget.set(null);
     } catch (err) {
       this.toast.show(err instanceof Error ? err.message : 'Unable to update parent link', 'error');
     }
