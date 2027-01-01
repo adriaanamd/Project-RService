@@ -18,6 +18,12 @@ import { SpatialGridIndex } from './bmssp/spatial-grid.index.ts';
 import { fetchOverpassRoadNetwork } from './osm/overpass-client.ts';
 import { type OverpassResponse, parseOverpassToRoadGraph } from './osm/overpass-parser.ts';
 import { WORLD_REGION_PRESETS } from './osm/world-regions.ts';
+import {
+  RSHS3_DEFAULT_STOPS,
+  type RoutingStopKind,
+  stopsForRegion,
+  type TripDirection,
+} from './stops.ts';
 
 export interface RouteRequestBody {
   bbox?: BoundingBox;
@@ -26,6 +32,12 @@ export interface RouteRequestBody {
   overpassPayload?: OverpassResponse;
   sources?: LatLng[];
   targets?: LatLng[];
+  /** Optional semantic stop metadata aligned with `sources` and `targets`. */
+  sourceKinds?: RoutingStopKind[];
+  targetKinds?: RoutingStopKind[];
+  sourceLabels?: string[];
+  targetLabels?: string[];
+  tripDirection?: TripDirection;
   metric?: CostMetric;
   bound?: number | null;
   useConstantDegree?: boolean;
@@ -35,10 +47,27 @@ export interface RouteRequestBody {
 
 export interface SolvedRoutingResponse {
   regionLabel: string;
+  tripDirection: TripDirection;
   nodeCount: number;
   edgeCount: number;
-  snappedSources: Array<{ input: LatLng; vertexId: number; lat: number; lng: number; snapDistanceMeters: number }>;
-  snappedTargets: Array<{ input: LatLng; vertexId: number; lat: number; lng: number; snapDistanceMeters: number }>;
+  snappedSources: Array<{
+    input: LatLng;
+    vertexId: number;
+    lat: number;
+    lng: number;
+    snapDistanceMeters: number;
+    kind: RoutingStopKind;
+    label: string;
+  }>;
+  snappedTargets: Array<{
+    input: LatLng;
+    vertexId: number;
+    lat: number;
+    lng: number;
+    snapDistanceMeters: number;
+    kind: RoutingStopKind;
+    label: string;
+  }>;
   paths: ReconstructedPath[];
   voronoi: ReturnType<typeof summarizeVoronoiPartition>;
   pivotCoords: Array<[number, number]>;
@@ -87,16 +116,30 @@ export function solveBmsspOnGraph(
       : Number.POSITIVE_INFINITY;
 
   const snappedSources = sourcesInput
-    .map((input) => {
+    .map((input, idx) => {
       const snap = spatialIndex.findNearest(input.lat, input.lng);
-      return snap ? { input, ...snap } : null;
+      return snap
+        ? {
+            input,
+            ...snap,
+            kind: body.sourceKinds?.[idx] ?? ('shuttle' as RoutingStopKind),
+            label: body.sourceLabels?.[idx] ?? `Source ${idx + 1}`,
+          }
+        : null;
     })
     .filter((s): s is NonNullable<typeof s> => s !== null);
 
   const snappedTargets = targetsInput
-    .map((input) => {
+    .map((input, idx) => {
       const snap = spatialIndex.findNearest(input.lat, input.lng);
-      return snap ? { input, ...snap } : null;
+      return snap
+        ? {
+            input,
+            ...snap,
+            kind: body.targetKinds?.[idx] ?? ('student_home' as RoutingStopKind),
+            label: body.targetLabels?.[idx] ?? `Stop ${idx + 1}`,
+          }
+        : null;
     })
     .filter((t): t is NonNullable<typeof t> => t !== null);
 
@@ -139,6 +182,7 @@ export function solveBmsspOnGraph(
 
   return {
     regionLabel: body.regionLabel ?? graph.metadata.regionLabel,
+    tripDirection: body.tripDirection ?? 'multi_stop',
     nodeCount: graph.nodeCount,
     edgeCount: graph.edgeCount,
     snappedSources,
@@ -190,7 +234,17 @@ export async function handleRoutingRequest(req: Request): Promise<Response> {
     const subPath = getSubPath(req, 'routing');
 
     if (req.method === 'GET' && subPath === '/regions') {
-      return jsonResponse({ regions: WORLD_REGION_PRESETS }, 200, origin);
+      return jsonResponse(
+        { regions: WORLD_REGION_PRESETS, defaultStops: RSHS3_DEFAULT_STOPS },
+        200,
+        origin,
+      );
+    }
+
+    if (req.method === 'GET' && subPath === '/stops') {
+      const url = new URL(req.url);
+      const regionId = url.searchParams.get('regionId')?.trim() || 'rshs3-olongapo';
+      return jsonResponse({ regionId, stops: stopsForRegion(regionId) }, 200, origin);
     }
 
     if (req.method === 'GET' && subPath === '/network') {

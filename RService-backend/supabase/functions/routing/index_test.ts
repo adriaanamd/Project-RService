@@ -62,3 +62,30 @@ Deno.test('routing Edge Function BMSSP matches Dijkstra on OSM road graph', () =
   const parity = verifyBmsspParity(bmssp, oracle);
   assertEquals(parity.exactMatch, true);
 });
+
+Deno.test('routing Edge Function supports student homes and pickup/dropoff zones', () => {
+  const graph = parseOverpassToRoadGraph(SAMPLE_OSM, {
+    regionLabel: 'RSHS III Stops Test',
+  });
+  const index = new SpatialGridIndex(graph);
+
+  const dismissal = solveBmsspOnGraph(graph, index, {
+    regionLabel: 'RSHS III Stops Test',
+    tripDirection: 'to_home',
+    sources: [{ lat: 14.8289, lng: 120.3147 }],
+    sourceKinds: ['campus'],
+    sourceLabels: ['RSHS III Campus Gate'],
+    targets: [
+      { lat: 14.8275, lng: 120.3125 },
+      { lat: 14.8304, lng: 120.3168 },
+    ],
+    targetKinds: ['student_home', 'dropoff_zone'],
+    targetLabels: ['Student Home', 'Rizal Drop-off Zone'],
+  });
+
+  assertEquals(dismissal.tripDirection, 'to_home');
+  assertEquals(dismissal.snappedSources[0].kind, 'campus');
+  assertEquals(dismissal.snappedTargets[0].kind, 'student_home');
+  assertEquals(dismissal.snappedTargets[1].kind, 'dropoff_zone');
+  assert(dismissal.paths.every((p) => p.reachable));
+});
