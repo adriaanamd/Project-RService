@@ -30,6 +30,7 @@ describe('SettingsComponent (S10)', () => {
     const toggle = el.querySelector('[data-testid="settings-location-toggle"]') as HTMLInputElement;
     expect(toggle).toBeTruthy();
     expect(toggle.checked).toBe(true);
+    expect(el.querySelector('[data-testid="terms-privacy-row"]')).toBeTruthy();
     expect(el.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
   });
 });

@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
 import { ToastService } from '../../core/services/toast.service';
+import { PrivacyConsentModalComponent } from '../../shared/components/privacy-consent-modal/privacy-consent-modal.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TitleCasePipe, FormsModule],
+  imports: [TitleCasePipe, FormsModule, PrivacyConsentModalComponent],
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
 })
@@ -21,6 +22,7 @@ export class SettingsComponent {
   readonly newPassword = signal('');
   readonly confirmPassword = signal('');
   readonly showDeleteConfirm = signal(false);
+  readonly showLegalModal = signal(false);
 
   readonly userCodeDisplay = computed(() => {
     const user = this.auth.currentUser();

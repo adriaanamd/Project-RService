@@ -129,6 +129,34 @@
 
     <button
       type="button"
+      class="rs-menu-row"
+      data-testid="terms-privacy-row"
+      (click)="showLegalModal.set(true)"
+    >
+      <span class="rs-row-left">
+        <svg class="rs-row-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7l-5-5Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M14 2v5h5M9 13h6M9 17h4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span>Terms &amp; Conditions and Privacy</span>
+      </span>
+      <span class="rs-chevron">›</span>
+    </button>
+
+    <button
+      type="button"
       class="rs-menu-row rs-logout-row"
       data-testid="logout-btn"
       (click)="logout()"
@@ -187,4 +215,10 @@
       </div>
     </div>
   }
+
+  <app-privacy-consent-modal
+    [open]="showLegalModal()"
+    initialTab="terms"
+    (closed)="showLegalModal.set(false)"
+  />
 </div>
