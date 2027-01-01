@@ -33,7 +33,17 @@ All core components are pure, dependency-free TypeScript using strict CSR adjace
 - Parses real OSM `node` and `way` elements (`motorway`, `trunk`, `primary`, `secondary`, `tertiary`, `unclassified`, `residential`, `living_street`, `service`, and `*_link` ramps), filtering out `access=private/no`.
 - Respects `oneway=yes`, `oneway=-1`, `junction=roundabout`, `motorway` defaults, and `maxspeed` (`km/h` and `mph`).
 - Computes true great-circle Haversine edge lengths (meters) and speed-derived travel times (seconds), preserving full polyline geometry and extracting the largest weakly connected component for reliable GPS snapping via `SpatialGridIndex`.
-- Built-in presets include **RSHS III · Olongapo**, **BGC · Metro Manila**, **Cebu City**, **Tokyo · Shibuya**, **London · West End**, and **New York · Midtown**, plus live **Load Roads Here** Overpass fetching for any Leaflet viewport worldwide.
+- Built-in area presets cover **Bataan** (Balanga, Dinalupihan), **Zambales** (RSHS III · Olongapo, Subic Town, Iba), and **Pampanga** (San Fernando, Angeles & Clark), plus live **Load Roads Here** Overpass fetching anywhere inside those provincial borders.
+
+## Service Area Borders (Bataan, Zambales, and Pampanga)
+
+Routing and Leaflet map panning are strictly bounded by the real OpenStreetMap administrative boundary polygons (`admin_level=4` + Olongapo City HUC enclave `admin_level=6`):
+
+- **Bataan** (`relation/1504680`)
+- **Zambales** (`relation/1504691`) + **Olongapo City** (`relation/14128978`, grouped under Zambales because Olongapo/RSHS III is administratively enclaved inside Zambales' outer border)
+- **Pampanga** (`relation/1504669`, outer ring covering Angeles City & Clark Freeport)
+
+Both the `routing` Edge Function (`service-area.ts`) and Leaflet maps (`maxBounds`, border overlays, viewport clipping, and click validation) enforce point-in-polygon containment inside these real province borders.
 
 ## Destinations & Trip Modes
 

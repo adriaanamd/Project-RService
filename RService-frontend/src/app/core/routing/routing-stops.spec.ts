@@ -47,17 +47,17 @@ describe('Routing stops (campus, student homes, pickup/dropoff zones)', () => {
   it('persists custom student home and pickup/dropoff stops in localStorage', () => {
     const customStop = {
       id: 'custom-home-1',
-      regionId: 'tokyo-shibuya',
+      regionId: 'balanga-bataan',
       label: 'Custom Student Home',
       initials: 'H9',
       kind: 'student_home' as const,
-      lat: 35.662,
-      lng: 139.701,
+      lat: 14.676,
+      lng: 120.5361,
       isCustom: true,
     };
 
     service.persistCustomStops([...RSHS3_DEFAULT_STOPS, customStop]);
-    const loaded = service.getStopsForRegion('tokyo-shibuya');
+    const loaded = service.getStopsForRegion('balanga-bataan');
     expect(loaded.length).toBe(1);
     expect(loaded[0].label).toBe('Custom Student Home');
   });
