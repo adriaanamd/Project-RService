@@ -1,0 +1,231 @@
+@if (showCreate()) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Create User Account">
+    <div class="rs-modal-sheet" data-testid="admin-create-modal">
+      <div class="rs-modal-header">
+        <div>
+          <h3>Create Account</h3>
+          <p>Provision a verified RService user profile and credentials.</p>
+        </div>
+        <button type="button" class="rs-icon-close" aria-label="Close" (click)="closeCreate.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.3 6.29-6.3 1.42 1.41Z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rs-field-group">
+        <span class="rs-field-label">Account Role</span>
+        <div class="rs-seg-grid" role="radiogroup" aria-label="Role">
+          @for (item of assignableRoles; track item.value) {
+            <button
+              type="button"
+              class="rs-seg-btn"
+              [class.is-active]="createRole() === item.value"
+              [attr.data-testid]="'create-role-' + item.value"
+              (click)="createRole.set(item.value)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="rs-form-grid">
+        <label class="rs-field">
+          <span>Full Name</span>
+          <input
+            type="text"
+            data-testid="create-user-name"
+            placeholder="e.g. Maria Santos"
+            [ngModel]="createName()"
+            (ngModelChange)="createName.set($event)"
+          />
+        </label>
+
+        <label class="rs-field">
+          <span>Email Address</span>
+          <input
+            type="email"
+            data-testid="create-user-email"
+            placeholder="name@rservice.rshs3.edu.ph"
+            [ngModel]="createEmail()"
+            (ngModelChange)="createEmail.set($event)"
+          />
+        </label>
+
+        <label class="rs-field">
+          <span>Temporary Password</span>
+          <input
+            type="password"
+            data-testid="create-user-password"
+            placeholder="Min. 8 characters"
+            [ngModel]="createPassword()"
+            (ngModelChange)="createPassword.set($event)"
+          />
+        </label>
+
+        @if (createRole() === 'student') {
+          <label class="rs-field">
+            <span>Grade &amp; Section</span>
+            <input
+              type="text"
+              data-testid="create-user-grade"
+              placeholder="e.g. Grade 11 - STEM A"
+              [ngModel]="createGrade()"
+              (ngModelChange)="createGrade.set($event)"
+            />
+          </label>
+        }
+
+        @if (createRole() === 'driver') {
+          <label class="rs-field">
+            <span>Shuttle Seat Capacity</span>
+            <input
+              type="number"
+              min="1"
+              max="50"
+              data-testid="create-user-capacity"
+              [ngModel]="createMaxStudents()"
+              (ngModelChange)="createMaxStudents.set($event)"
+            />
+          </label>
+        }
+      </div>
+
+      <div class="rs-modal-footer">
+        <button type="button" class="rs-btn-secondary" (click)="closeCreate.emit()">Cancel</button>
+        <button
+          type="button"
+          class="rs-btn-primary"
+          data-testid="create-user-submit"
+          [disabled]="busy()"
+          (click)="onCreateSubmit()"
+        >
+          {{ busy() ? 'Creating...' : 'Create User' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (editTarget(); as target) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Edit User Profile">
+    <div class="rs-modal-sheet" data-testid="admin-edit-modal">
+      <div class="rs-modal-header">
+        <div>
+          <h3>Edit {{ target.role | titlecase }} Profile</h3>
+          <p>{{ target.fullName }} · {{ target.email }}</p>
+        </div>
+        <button type="button" class="rs-icon-close" aria-label="Close" (click)="closeEdit.emit()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.3 6.29-6.3 1.42 1.41Z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rs-form-grid">
+        <label class="rs-field">
+          <span>Full Name</span>
+          <input
+            type="text"
+            data-testid="edit-user-name"
+            [ngModel]="editName()"
+            (ngModelChange)="editName.set($event)"
+          />
+        </label>
+
+        <label class="rs-field">
+          <span>Contact Phone</span>
+          <input
+            type="tel"
+            data-testid="edit-user-phone"
+            placeholder="+63 9XX XXX XXXX"
+            [ngModel]="editPhone()"
+            (ngModelChange)="editPhone.set($event)"
+          />
+        </label>
+
+        @if (target.role === 'student') {
+          <label class="rs-field">
+            <span>Grade &amp; Section</span>
+            <input
+              type="text"
+              data-testid="edit-user-grade"
+              [ngModel]="editGrade()"
+              (ngModelChange)="editGrade.set($event)"
+            />
+          </label>
+        }
+
+        @if (target.role === 'driver') {
+          <div class="rs-two-col">
+            <label class="rs-field">
+              <span>Plate Number</span>
+              <input
+                type="text"
+                data-testid="edit-driver-plate"
+                placeholder="NAA 4821"
+                [ngModel]="editPlate()"
+                (ngModelChange)="editPlate.set($event)"
+              />
+            </label>
+            <label class="rs-field">
+              <span>Body Number</span>
+              <input
+                type="text"
+                data-testid="edit-driver-body"
+                placeholder="RS-03"
+                [ngModel]="editBody()"
+                (ngModelChange)="editBody.set($event)"
+              />
+            </label>
+          </div>
+        }
+      </div>
+
+      <div class="rs-modal-footer">
+        <button type="button" class="rs-btn-secondary" (click)="closeEdit.emit()">Cancel</button>
+        <button
+          type="button"
+          class="rs-btn-primary"
+          data-testid="edit-user-submit"
+          [disabled]="busy()"
+          (click)="onEditSubmit()"
+        >
+          {{ busy() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleteTarget(); as target) {
+  <div class="rs-modal-backdrop" role="dialog" aria-modal="true" aria-label="Confirm Account Deletion">
+    <div class="rs-modal-sheet rs-modal-sheet--sm" data-testid="admin-delete-modal">
+      <div class="rs-modal-header">
+        <div>
+          <h3>Delete Account</h3>
+          <p>This permanently removes the account, links, and active service membership.</p>
+        </div>
+      </div>
+
+      <div class="rs-danger-callout">
+        <strong>{{ target.fullName }}</strong>
+        <span>{{ target.role | titlecase }} · {{ target.email }}</span>
+      </div>
+
+      <div class="rs-modal-footer">
+        <button type="button" class="rs-btn-secondary" (click)="closeDelete.emit()">Cancel</button>
+        <button
+          type="button"
+          class="rs-btn-danger"
+          data-testid="delete-user-confirm"
+          [disabled]="busy()"
+          (click)="confirmDelete.emit(target.id)"
+        >
+          {{ busy() ? 'Deleting...' : 'Delete Account' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
