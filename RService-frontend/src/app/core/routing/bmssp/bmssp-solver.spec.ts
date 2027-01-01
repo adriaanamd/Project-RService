@@ -53,8 +53,10 @@ describe('BMSSP differential parity against Dijkstra', () => {
       const bmssp = runBmssp(graph, [source], { recordTrace: trial === 0 });
       const oracle = runDijkstraBounded(graph, [source]);
       const parity = verifyBmsspParity(bmssp, oracle);
-
-      expect(parity.exactMatch).toBe(true);
+      expect(
+        parity.exactMatch,
+        `trial=${trial} n=${n} m=${m} src=${source} v=${parity.sampleMismatchVertex} bmssp=${bmssp.dist[parity.sampleMismatchVertex ?? 0]} oracle=${oracle.dist[parity.sampleMismatchVertex ?? 0]}`,
+      ).toBe(true);
       expect(parity.mismatchedVertices).toBe(0);
       expect(bmssp.metrics.verticesReached).toBe(oracle.metrics.verticesReached);
 

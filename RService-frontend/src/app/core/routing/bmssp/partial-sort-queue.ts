@@ -180,16 +180,37 @@ export class PartialSortQueue {
         vertices[i] = collected[i].vertexId;
         this.removeEntry(collected[i]);
       }
-      return { bound: this.globalBound, vertices };
+      const nextBound = this.isEmpty ? this.globalBound : this.findMinRemainingKey();
+      return { bound: nextBound, vertices };
     }
 
-    const separator = partitionSmallest(collected, this.blockLimit, compareEntries)!;
     const vertices = new Array<number>(this.blockLimit);
+    partitionSmallest(collected, this.blockLimit, compareEntries);
     for (let i = 0; i < this.blockLimit; i++) {
       vertices[i] = collected[i].vertexId;
       this.removeEntry(collected[i]);
     }
-    return { bound: separator.key, vertices };
+    const nextBound = this.isEmpty ? this.globalBound : this.findMinRemainingKey();
+    return { bound: nextBound, vertices };
+  }
+
+  private findMinRemainingKey(): BmsspKey {
+    let best: BmsspKey = this.globalBound;
+    const scanHead = (head: QueueBlock | null) => {
+      let cur = head;
+      while (cur !== null && cur.entries.length === 0) {
+        cur = cur.next;
+      }
+      if (!cur) return;
+      for (let i = 0; i < cur.entries.length; i++) {
+        if (compareBmsspKey(cur.entries[i].key, best) < 0) {
+          best = cur.entries[i].key;
+        }
+      }
+    };
+    scanHead(this.d0Head);
+    scanHead(this.d1Head);
+    return best;
   }
 
   private collectPrefixEntries(head: QueueBlock | null, out: QueueEntry[]): void {
