@@ -1,13 +1,13 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { ApiClientService } from './api-client.service';
 import { AuthService } from './auth.service';
-import { SupabaseService } from './supabase.service';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly auth = inject(AuthService);
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiClientService);
 
   readonly pushRegistered = signal(false);
 
@@ -22,11 +22,13 @@ export class NotificationService {
       PushNotifications.addListener('registration', async (token) => {
         this.pushRegistered.set(true);
         const user = this.auth.currentUser();
-        if (user && this.supabase.isConfigured() && this.supabase.client) {
-          await this.supabase.client.from('device_tokens').upsert({
-            user_id: user.id,
-            token: token.value,
-            platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
+        if (user && this.api.isConfigured()) {
+          await this.api.request('device-tokens', {
+            method: 'POST',
+            body: {
+              token: token.value,
+              platform: Capacitor.getPlatform() === 'ios' ? 'ios' : 'android',
+            },
           });
         }
       });
