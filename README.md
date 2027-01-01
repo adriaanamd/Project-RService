@@ -26,7 +26,14 @@ RService/
 
 ## Getting Started
 
-See `RService-backend/` for database migrations & Edge Functions, and `RService-frontend/` for running the Angular web/Capacitor app.
+Run directly from the repository root:
+
+```bash
+npm i          # installs dependencies for both RService-frontend and RService-backend
+npm run start  # starts the Angular dev server at http://localhost:4200
+```
+
+Other root scripts: `npm run build`, `npm test`, `npm run test:e2e`, and `npm run cap:sync`. See `RService-backend/` for database migrations & Edge Functions, and `RService-frontend/` for mobile/Capacitor commands.
 
 ## Credits & Acknowledgements
 
