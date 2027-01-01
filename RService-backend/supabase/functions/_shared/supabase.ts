@@ -1,22 +1,69 @@
 import { createClient, SupabaseClient } from 'npm:@supabase/supabase-js@2.49.1';
 
-export function createServiceClient(): SupabaseClient {
+function getSupabaseUrl(): string {
   const url = Deno.env.get('SUPABASE_URL') ?? '';
+  if (!url) {
+    throw new Error('Missing SUPABASE_URL');
+  }
+  return url;
+}
+
+function getAnonKey(): string {
+  const key = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '';
+  if (!key) {
+    throw new Error('Missing SUPABASE_ANON_KEY');
+  }
+  return key;
+}
+
+export function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice('Bearer '.length).trim();
+  return token || null;
+}
+
+export function createServiceClient(): SupabaseClient {
+  const url = getSupabaseUrl();
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-  if (!url || !serviceKey) {
-    throw new Error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY');
+  if (!serviceKey) {
+    throw new Error('Missing SUPABASE_SERVICE_ROLE_KEY');
   }
   return createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
+export function createAnonClient(): SupabaseClient {
+  return createClient(getSupabaseUrl(), getAnonKey(), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export function createUserClientWithToken(token: string): SupabaseClient {
+  return createClient(getSupabaseUrl(), getAnonKey(), {
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+export function createUserClient(req: Request): SupabaseClient | null {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  return createUserClientWithToken(token);
+}
+
 export async function requireAuthenticatedUser(req: Request, client: SupabaseClient) {
-  const authHeader = req.headers.get('Authorization');
-  if (!authHeader?.startsWith('Bearer ')) {
+  const token = extractBearerToken(req);
+  if (!token) {
     return null;
   }
-  const token = authHeader.slice('Bearer '.length).trim();
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) {
     return null;
