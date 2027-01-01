@@ -156,7 +156,7 @@
           </svg>
           <input
             type="search"
-            placeholder="Quick find user, plate, code..."
+            placeholder="Find user, plate, code..."
             [ngModel]="globalSearch()"
             (ngModelChange)="onGlobalSearchChange($event)"
           />
@@ -201,7 +201,9 @@
           </div>
           <strong class="rs-num-tabular">{{ admin.stats().totalUsers }}</strong>
           <small class="rs-num-tabular">
-            {{ admin.stats().students }} students · {{ admin.stats().drivers }} drivers · {{ admin.stats().parents }} parents
+            {{ admin.stats().students }} {{ admin.stats().students === 1 ? 'student' : 'students' }} ·
+            {{ admin.stats().drivers }} {{ admin.stats().drivers === 1 ? 'driver' : 'drivers' }} ·
+            {{ admin.stats().parents }} {{ admin.stats().parents === 1 ? 'parent' : 'parents' }}
           </small>
         </article>
 
