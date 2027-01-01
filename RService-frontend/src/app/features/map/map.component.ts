@@ -13,10 +13,11 @@ import { RouterLink } from '@angular/router';
 import * as L from 'leaflet';
 import { environment } from '../../../environments/environment';
 import { LiveLocation } from '../../core/models/location.model';
+import { RideEventType } from '../../core/models/ride.model';
 import { AuthService } from '../../core/services/auth.service';
 import { LocationService } from '../../core/services/location.service';
+import { RideService } from '../../core/services/ride.service';
 import { formatFreshness } from '../../core/utils/initials.util';
-import { formatDistance, formatDuration } from '../../core/routing/bmssp/geo.util';
 import { BoundingBox } from '../../core/routing/bmssp/graph.types';
 import {
   colorForSourceIndex,
@@ -30,15 +31,17 @@ import {
   TripDirection,
 } from '../../core/routing/routing-stops';
 import {
+  RoutingAssignment,
   RoutingComputation,
   RoutingPin,
   RoutingService,
 } from '../../core/routing/routing.service';
+import { DriverRouteSheetComponent } from './driver-route-sheet/driver-route-sheet.component';
 
 @Component({
   selector: 'app-map',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, DriverRouteSheetComponent],
   templateUrl: './map.component.html',
   styleUrl: './map.component.scss',
 })
@@ -47,17 +50,22 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   readonly auth = inject(AuthService);
   readonly locationService = inject(LocationService);
+  readonly rideService = inject(RideService);
   readonly routing = inject(RoutingService);
 
+  readonly isDriver = computed(() => this.auth.currentUser()?.role === 'driver');
   readonly isFullscreen = signal(false);
   readonly selectedMarker = signal<LiveLocation | null>(null);
   readonly routingDrawerOpen = signal(false);
-  readonly tripDirection = signal<TripDirection>('multi_stop');
+  readonly tripDirection = signal<TripDirection>('to_school');
   readonly activeComputation = signal<RoutingComputation | null>(null);
-  readonly formatDist = formatDistance;
-  readonly formatDur = formatDuration;
-  readonly stopLabel = formatStopKindLabel;
-  readonly stopColor = colorForStopKind;
+  readonly completedStudentIds = signal<Set<string>>(new Set<string>());
+  readonly absentStudentNames = computed<string[]>(() =>
+    this.auth
+      .assignedStudents()
+      .filter((s) => s.isAbsentToday)
+      .map((s) => s.fullName),
+  );
 
   readonly locationsWithFreshness = computed(() => {
     const now = this.locationService.nowTick();
@@ -84,6 +92,11 @@ export class MapComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.initLeafletMap();
+    // Drivers get active road-network pickup/drop-off routing automatically on open.
+    if (this.isDriver()) {
+      this.routingDrawerOpen.set(true);
+      void this.runBmsspOverlay();
+    }
   }
 
   ngOnDestroy(): void {
@@ -123,6 +136,32 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  async markBoarding(event: {
+    studentId: string;
+    label: string;
+    type: RideEventType;
+  }): Promise<void> {
+    await this.rideService.markEvent(
+      event.studentId,
+      event.type,
+      `Route stop: ${event.label}`,
+    );
+    this.completedStudentIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(event.studentId);
+      return next;
+    });
+    if (event.type === 'absent') {
+      void this.runBmsspOverlay();
+    }
+  }
+
+  focusAssignment(item: RoutingAssignment): void {
+    if (this.map && item.path.reachable) {
+      this.map.setView([item.target.lat, item.target.lng], 16, { animate: true });
+    }
+  }
+
   async runBmsspOverlay(useViewport = false): Promise<void> {
     try {
       const network =
@@ -131,6 +170,17 @@ export class MapComponent implements AfterViewInit, OnDestroy {
           : await this.routing.ensureDefaultNetwork();
 
       const visible = this.locationService.visibleLocations();
+      const currentUser = this.auth.currentUser();
+      const absentIds = new Set(
+        this.auth
+          .assignedStudents()
+          .filter((s) => s.isAbsentToday)
+          .map((s) => s.userId),
+      );
+      const studentNameById = new Map(
+        this.auth.assignedStudents().map((s) => [s.userId, s.fullName]),
+      );
+
       const shuttles: RoutingPin[] = visible
         .filter((l) => l.role === 'driver')
         .map((l) => ({
@@ -143,39 +193,70 @@ export class MapComponent implements AfterViewInit, OnDestroy {
           stopKind: 'shuttle' as const,
         }));
 
-      const savedStops = this.routing.getStopsForRegion('rshs3-olongapo');
+      // Include driver self location if not yet present in visibleLocations.
+      if (this.isDriver() && currentUser && shuttles.length === 0) {
+        shuttles.push({
+          id: `drv-${currentUser.id}`,
+          label: currentUser.fullName,
+          initials: currentUser.fullName.slice(0, 2).toUpperCase(),
+          lat: environment.rshs3Center.lat,
+          lng: environment.rshs3Center.lng,
+          kind: 'source',
+          stopKind: 'shuttle',
+        });
+      }
+
+      // Skip absent students on driver routes so the queue only visits active stops.
+      const savedStops = this.routing.getStopsForRegion('rshs3-olongapo').filter((stop) => {
+        if (!this.isDriver() || stop.kind !== 'student_home') return true;
+        return !this.auth
+          .assignedStudents()
+          .some((s) => s.isAbsentToday && stop.label.includes(s.fullName.split(' ')[0]));
+      });
+
       const liveStudentHomes = visible
-        .filter((l) => l.role !== 'driver')
-        .filter(
-          (l) =>
-            !savedStops.some(
-              (s) => Math.abs(s.lat - l.lat) < 0.0002 && Math.abs(s.lng - l.lng) < 0.0002,
-            ),
-        )
+        .filter((l) => l.role !== 'driver' && !absentIds.has(l.userId))
         .map((l) => ({
           id: `stop-live-home-${l.userId}`,
           regionId: 'rshs3-olongapo',
-          label: `${l.fullName} (Home)`,
+          label: studentNameById.get(l.userId) ?? l.fullName,
           initials: l.initials,
           kind: 'student_home' as const,
           lat: l.lat,
           lng: l.lng,
+          studentId: l.userId,
         }));
 
-      const allStops = [...savedStops, ...liveStudentHomes];
+      const nonDuplicateSaved = savedStops.filter(
+        (s) =>
+          !liveStudentHomes.some(
+            (h) => Math.abs(h.lat - s.lat) < 0.00025 && Math.abs(h.lng - s.lng) < 0.00025,
+          ),
+      );
+      const allStops = [...nonDuplicateSaved, ...liveStudentHomes];
       const { sources, targets } = this.routing.buildTripPins(
         this.tripDirection(),
         shuttles,
         allStops,
       );
 
-      const comp = await this.routing.computeMultiSourceRoutes(network, sources, targets, {
-        metric: 'distance',
+      // Preserve studentId linkage for one-tap Pick Up / Drop / Absent buttons.
+      const studentIdByStopId = new Map<string, string>();
+      for (const h of liveStudentHomes) {
+        if (h.studentId) studentIdByStopId.set(h.id, h.studentId);
+      }
+      const enrichedTargets: RoutingPin[] = targets.map((t) => ({
+        ...t,
+        studentId: studentIdByStopId.get(t.id),
+      }));
+
+      const comp = await this.routing.computeMultiSourceRoutes(network, sources, enrichedTargets, {
+        metric: 'duration',
         bound: null,
         useConstantDegree: false,
         tripDirection: this.tripDirection(),
         recordTrace: false,
-        compareWithDijkstra: true,
+        compareWithDijkstra: false,
       });
 
       this.activeComputation.set(comp);
