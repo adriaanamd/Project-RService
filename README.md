@@ -21,7 +21,11 @@ RService/
   - **S7 / S8** Transactions & Profile with live location-sharing toggle, Driver/Student/Parent info cards, History Logs, Leave/Join Service, and Driver On Boarding bottom sheet (`Pick Up` / `Drop`)
   - **S9** Ride Feedback submission & service feedback stream
   - **S10** Settings with Change Password, copyable `User Code` & `Service Code`, parent-link approval, and privacy controls
-- **Web Admin Portal (`/admin`):** Manage users, driver capacity (`max_students`), student assignments, live fleet map, and audit logs.
+- **Web Admin Portal (`/admin`):** Full Coordinator Command Dashboard featuring:
+  - **Operations Overview:** 5-metric KPI strip, interactive Leaflet live fleet dispatch canvas, occupancy gauges, pending guardian queue, and recent boarding feed
+  - **Users & Roster:** Role/status filtering, instant global search, user CRUD modals (`admin-users` Edge Function), student-to-shuttle capacity enforcement, and CSV export
+  - **Fleet & Capacity:** Live vehicle telemetry map, plate/body editor, per-shuttle seat cap controls, and student roster chips
+  - **Ride Operations, Parent Links, & Feedback:** Full boarding log (`Pick Up` / `Drop` / `Absent`), guardian link approval queue, driver star ratings, Data Privacy Act consents, and audit logs
 - **Row Level Security (RLS):** Default-deny policies protecting minor location data at the PostgreSQL level.
 
 ## Getting Started
