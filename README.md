@@ -42,6 +42,12 @@ npm run start  # starts the Angular dev server at http://localhost:4200
 
 Other root scripts: `npm run build`, `npm test`, `npm run test:e2e`, and `npm run cap:sync`. See `RService-backend/` for database migrations & Edge Functions, and `RService-frontend/` for mobile/Capacitor commands.
 
+## Netlify Deployment
+
+The root `netlify.toml` configures the Angular site with `RService-frontend` as its base directory, `npm run build` as the build command, and `dist/RService-frontend/browser` as the publish directory. It also adds the SPA fallback needed for Angular routes and sets `VITE_API_BASE_URL` to the deployed Supabase Edge Functions endpoint.
+
+Connect this repository to Netlify and use the settings from `netlify.toml`. If the app needs Google Maps, add `VITE_GOOGLE_MAPS_API_KEY` to the Netlify site environment before the build.
+
 ## Credits & Acknowledgements
 
 - **Original 2023 RService App:** Created by **Loudel M. Manaloto** ([@loudelmanaloto](https://github.com/loudelmanaloto)) — professor in CSP214 (Object-Oriented Programming), CSP131 (CS Practicum 1), and CSP331 (Parallel and Distributed Computing) — together with **Sir Vlad Lagusima**, for the 2023 Regional Science High School III Senior High School I3 & Capstone project. Their original mobile application and UI/UX serve as the foundation for this Angular + Supabase rebuild.
