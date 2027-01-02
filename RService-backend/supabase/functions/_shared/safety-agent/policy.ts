@@ -139,7 +139,7 @@ export function evaluateSafetyTelemetry(input: SafetyEvaluationInput): Heuristic
   const isSosEligible =
     isManualSos ||
     (hasSosCapableSignal &&
-      (cappedScore >= SAFETY_THRESHOLDS.sosScoreMin || input.checkinTimedOut));
+      (cappedScore >= SAFETY_THRESHOLDS.sosScoreMin || Boolean(input.checkinTimedOut)));
 
   const isWarning = !isSosEligible && cappedScore >= SAFETY_THRESHOLDS.warningScoreMin;
   const primaryType = pickPrimaryType(signals, isSosEligible);

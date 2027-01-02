@@ -1,10 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? 'https://vnftizxdjclywqqxfodl.supabase.co';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+const secretKeysJson = Deno.env.get('SUPABASE_SECRET_KEYS');
+const secretKeys = secretKeysJson ? (JSON.parse(secretKeysJson) as Record<string, string>) : {};
+const SERVICE_ROLE_KEY = secretKeys.default ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
 if (!SERVICE_ROLE_KEY) {
-  console.error('Set SUPABASE_SERVICE_ROLE_KEY before running seed-remote.ts');
+  console.error('Set SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY before running seed-remote.ts');
   Deno.exit(1);
 }
 
